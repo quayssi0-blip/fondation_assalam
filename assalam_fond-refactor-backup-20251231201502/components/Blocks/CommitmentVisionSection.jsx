@@ -1,10 +1,16 @@
 "use client";
 import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
 import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { getSupabaseStoragePublicUrl } from "@/utils/mediaImages";
+import { useAppData } from "@/components/AppDataContext.js";
+import { normalizeImageUrl } from "@/utils/mediaImages";
+
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 const AccordionItem = ({ title, content, index, isOpen, setOpenIndex }) => {
   const contentRef = useRef(null);
@@ -73,7 +79,24 @@ const CommitmentVisionSection = () => {
   const accordionRefs = useRef([]);
   const imageRef = useRef(null);
   const [openIndex, setOpenIndex] = useState(-1);
+  const [randomImage, setRandomImage] = useState("");
   const t = useTranslations("Home");
+  const { allProjectImages } = useAppData();
+
+  useEffect(() => {
+    const usableImages = (allProjectImages || [])
+      .filter((image) => image && image.status !== "deleted")
+      .map((image) => normalizeImageUrl(image.image_url || image.url))
+      .filter(Boolean);
+
+    if (usableImages.length === 0) {
+      setRandomImage("");
+      return;
+    }
+
+    const randomIndex = Math.floor(Math.random() * usableImages.length);
+    setRandomImage(usableImages[randomIndex]);
+  }, [allProjectImages]);
 
   useEffect(() => {
     // Staggered entrance animation
@@ -162,17 +185,18 @@ const CommitmentVisionSection = () => {
           <div className="lg:sticky lg:top-8">
             <div
               ref={imageRef}
-              className="bg-white rounded-[3rem] p-4 shadow-sm border border-slate-100 aspect-square flex items-center justify-center overflow-hidden"
+              className="relative bg-white rounded-[3rem] p-4 shadow-sm border border-slate-100 aspect-square overflow-hidden"
             >
-              <Image
-                src={getSupabaseStoragePublicUrl(
-                  "projets",
-                  "1700000000000-centre-himaya/IDC08872.JPG",
-                )}
-                fill
-                className="object-cover rounded-[2.5rem] opacity-90"
-                alt="Impact"
-              />
+              <div className="relative h-full w-full overflow-hidden rounded-[2.5rem]">
+                <Image
+                  src={randomImage || "/placeholder-image.jpg"}
+                  fill
+                  unoptimized
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover"
+                  alt="Impact"
+                />
+              </div>
             </div>
           </div>
         </div>
