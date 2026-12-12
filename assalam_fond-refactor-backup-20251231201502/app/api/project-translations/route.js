@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { createAdminClient, createClient } from "@/utils/supabase/client";
+import { authorizeAdminRequest, CONTENT_ADMIN_ROLES } from "@/lib/auth";
+import { createAdminClient } from "@/utils/supabase/admin";
 
 const errorResponse = (message, status = 400, details = null) => {
   const response = {
@@ -25,6 +26,12 @@ const successResponse = (data, status = 200) => {
 };
 
 export async function GET(request) {
+  const authorization = await authorizeAdminRequest(
+    request,
+    CONTENT_ADMIN_ROLES,
+  );
+  if (authorization.response) return authorization.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const project_id = searchParams.get("project_id");
@@ -34,7 +41,7 @@ export async function GET(request) {
       return errorResponse("project_id query param is required", 400);
     }
 
-    let query = createClient()
+    let query = createAdminClient()
       .from("project_translations")
       .select("*")
       .eq("project_id", project_id);
@@ -66,9 +73,14 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const authorization = await authorizeAdminRequest(
+    request,
+    CONTENT_ADMIN_ROLES,
+  );
+  if (authorization.response) return authorization.response;
+
   try {
     const body = await request.json();
-    console.log("Received translation payload:", body);
     const {
       project_id,
       lang,
@@ -110,7 +122,7 @@ export async function POST(request) {
     // Use admin client for writes
     const { data, error } = await createAdminClient()
       .from("project_translations")
-      .upsert(payload, { onConflict: ["project_id", "lang"] })
+      .upsert(payload, { onConflict: "project_id,lang" })
       .select();
 
     if (error) {

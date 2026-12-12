@@ -1,10 +1,12 @@
+import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/client";
 
 const getSupabase = () => createClient();
+const getSupabaseAdmin = () => createAdminClient();
 
 // Get all settings, optionally filtered by category
 export const getSettings = async (category = null) => {
-  let query = getSupabase().from("settings").select("*");
+  let query = getSupabaseAdmin().from("settings").select("*");
 
   if (category) {
     query = query.eq("category", category);
@@ -20,7 +22,7 @@ export const getSettings = async (category = null) => {
 
 // Get a specific setting by key
 export const getSetting = async (key) => {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getSupabaseAdmin()
     .from("settings")
     .select("*")
     .eq("key", key)
@@ -39,7 +41,7 @@ export const updateSetting = async (key, value, type = null) => {
     updateData.type = type;
   }
 
-  const { data, error } = await getSupabase()
+  const { data, error } = await getSupabaseAdmin()
     .from("settings")
     .update(updateData)
     .eq("key", key)

@@ -1,9 +1,21 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { useParams } from "next/navigation";
+import { toast } from "sonner";
+import { useAuth } from "@/hooks/admin/useAuth";
+import { authenticatedFetch } from "@/utils/api";
 
 const AdminContext = createContext();
 
 export function AdminProvider({ children }) {
+  const { currentAdmin } = useAuth();
+  const { locale } = useParams();
   const [admins, setAdmins] = useState([]);
   const [adminsLoading, setAdminsLoading] = useState(false);
   const [adminsError, setAdminsError] = useState(null);
@@ -14,15 +26,18 @@ export function AdminProvider({ children }) {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
-    role: "admin",
+    role: "content_manager",
   });
 
   // Fetch admins function
-  const fetchAdmins = async () => {
+  const fetchAdmins = useCallback(async () => {
     setAdminsLoading(true);
     try {
-      const response = await fetch("/api/admins");
-      if (!response.ok) throw new Error("Failed to fetch admins");
+      const response = await authenticatedFetch("/api/admins");
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.error || "Failed to fetch admins");
+      }
       const data = await response.json();
       setAdmins(data);
       setAdminsError(null);
@@ -31,12 +46,12 @@ export function AdminProvider({ children }) {
     } finally {
       setAdminsLoading(false);
     }
-  };
+  }, []);
 
   // Auto-fetch admins on component mount
   useEffect(() => {
-    fetchAdmins();
-  }, [fetchAdmins]);
+    if (currentAdmin?.role === "super_admin") fetchAdmins();
+  }, [currentAdmin?.role, fetchAdmins]);
 
   // Handle form submission
   const handleSubmit = async (e, data) => {
@@ -47,15 +62,14 @@ export function AdminProvider({ children }) {
         : "/api/admins";
       const method = editingAdmin ? "PUT" : "POST";
 
-      const response = await fetch(url, {
+      const response = await authenticatedFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify(editingAdmin ? data : { ...data, locale }),
       });
 
-      if (!response.ok) throw new Error("Failed to save admin");
-
       const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Failed to save admin");
 
       if (editingAdmin) {
         setAdmins(
@@ -64,16 +78,15 @@ export function AdminProvider({ children }) {
           ),
         );
       } else {
-        setAdmins([...admins, result]);
         if (result.invitationLink) {
           setInvitationLink(result.invitationLink);
           setShowInvitation(true);
         }
+        await fetchAdmins();
       }
 
       return result;
     } catch (error) {
-      setAdminsError(error.message);
       throw error;
     }
   };
@@ -83,15 +96,18 @@ export function AdminProvider({ children }) {
     if (!confirm("Are you sure you want to delete this admin?")) return;
 
     try {
-      const response = await fetch(`/api/admins/${id}`, {
+      const response = await authenticatedFetch(`/api/admins/${id}`, {
         method: "DELETE",
       });
 
-      if (!response.ok) throw new Error("Failed to delete admin");
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to delete admin");
+      }
 
-      setAdmins(admins.filter((admin) => admin.id !== id));
+      setAdmins((previous) => previous.filter((admin) => admin.id !== id));
     } catch (error) {
-      setAdminsError(error.message);
+      toast.error(error.message || "Failed to delete administrator");
     }
   };
 
@@ -107,7 +123,7 @@ export function AdminProvider({ children }) {
       setFormData({
         name: "",
         email: "",
-        role: "admin",
+        role: "content_manager",
       });
     }
   };

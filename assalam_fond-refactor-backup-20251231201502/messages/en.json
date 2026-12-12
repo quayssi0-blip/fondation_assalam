@@ -276,10 +276,13 @@
       "description": "From education to economic empowerment, we launch initiatives aimed at building a sustainable future for every Moroccan citizen."
     },
     "filters": {
+      "label": "Filter projects by category",
+      "results": "{count, plural, one {# project} other {# projects}}",
       "all": "All",
       "education": "Education",
       "economic": "Economic Empowerment",
-      "social": "Social Care"
+      "social": "Social Care",
+      "empty": "No projects match this category yet."
     },
     "view_more_projects": "View More Projects",
     "impact_title": "Impact and Achievements",
@@ -487,12 +490,21 @@
       "phone": "Phone Number",
       "message": "Your Message...",
       "select_project": "Select a Project",
+      "selected_project": "Selected project",
       "project_message": "How can we collaborate on this project?",
       "city": "City",
       "skills": "Skills/Expertise (e.g., Education, Medical, Photography...)",
       "send": "Send Message",
       "send_request": "Send Request",
-      "join_us": "Join Us"
+      "join_us": "Join Us",
+      "success": "Message sent successfully.",
+      "project_success": "Project request sent successfully.",
+      "volunteer_success": "Volunteer application sent successfully.",
+      "send_error": "Your message could not be sent. Please try again.",
+      "validation_required": "Complete your name, email, and message before sending.",
+      "validation_email": "Enter a valid email address.",
+      "validation_project": "Select a project before sending your request.",
+      "validation_volunteer": "Enter your city and skills before applying."
     },
     "tabs": {
       "general": "General",
@@ -520,6 +532,11 @@
     "comment_placeholder": "Share your thoughts on this topic...",
     "reply_placeholder": "Write your reply...",
     "submit": "Post Comment",
+    "submitting": "Sending…",
+    "validation_required": "Enter your name, email, and comment.",
+    "validation_email": "Enter a valid email address.",
+    "pending_confirmation": "Thanks. Your comment will appear after moderation.",
+    "approved_confirmation": "Your comment has been published.",
     "reply": "Reply",
     "cancel": "Cancel",
     "load_more": "Load More",

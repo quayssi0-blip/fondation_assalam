@@ -1,44 +1,23 @@
 "use client";
-import { useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AppearanceSettings from "./AppearanceSettings";
-import EmailSettings from "./EmailSettings";
 import GeneralSettings from "./GeneralSettings";
-import SecuritySettings from "./SecuritySettings";
 
-export default function SettingsOverview({ isDarkMode = false }) {
-  const [activeTab, setActiveTab] = useState("general");
-
+export default function SettingsOverview({ isDarkMode = false, onThemeChange }) {
   return (
-    <div>
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">Settings</h2>
+    <section className="space-y-6">
+      <div>
+        <p className={isDarkMode ? "text-slate-400" : "text-slate-600"}>
+          Manage the public site information and your admin panel appearance.
+        </p>
+      </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList
-          className={`grid w-full grid-cols-4 ${isDarkMode ? "bg-slate-800 border-slate-600" : ""}`}
-        >
-          <TabsTrigger value="general">General</TabsTrigger>
-          <TabsTrigger value="email">Email</TabsTrigger>
-          <TabsTrigger value="security">Security</TabsTrigger>
-          <TabsTrigger value="appearance">Appearance</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="general" className="mt-6">
-          <GeneralSettings isDarkMode={isDarkMode} />
-        </TabsContent>
-
-        <TabsContent value="email" className="mt-6">
-          <EmailSettings isDarkMode={isDarkMode} />
-        </TabsContent>
-
-        <TabsContent value="security" className="mt-6">
-          <SecuritySettings isDarkMode={isDarkMode} />
-        </TabsContent>
-
-        <TabsContent value="appearance" className="mt-6">
-          <AppearanceSettings isDarkMode={isDarkMode} />
-        </TabsContent>
-      </Tabs>
-    </div>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <GeneralSettings isDarkMode={isDarkMode} />
+        <AppearanceSettings
+          isDarkMode={isDarkMode}
+          onThemeChange={onThemeChange}
+        />
+      </div>
+    </section>
   );
 }

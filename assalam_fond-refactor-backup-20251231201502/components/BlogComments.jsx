@@ -35,6 +35,8 @@ const BlogComments = ({ postId }) => {
     return date.toLocaleDateString();
   };
   const [newComment, setNewComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [replySubmitting, setReplySubmitting] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [replyingTo, setReplyingTo] = useState(null);
@@ -83,8 +85,18 @@ const BlogComments = ({ postId }) => {
   }, [newlyLoaded.size]);
 
   const handleAddComment = async () => {
-    if (newComment.trim() && name.trim() && email.trim()) {
-      const { error } = await addComment({
+    if (submitting) return;
+    if (!newComment.trim() || !name.trim() || !email.trim()) {
+      toast.error(t("validation_required"));
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      toast.error(t("validation_email"));
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const { data, error } = await addComment({
         post_id: postId,
         name,
         email,
@@ -100,12 +112,29 @@ const BlogComments = ({ postId }) => {
       setNewComment("");
       setName("");
       setEmail("");
+      toast.success(
+        data.status === "approved"
+          ? t("approved_confirmation")
+          : t("pending_confirmation"),
+      );
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleReply = async (parentId) => {
-    if (replyText.trim() && replyName.trim() && replyEmail.trim()) {
-      const { error } = await addComment({
+    if (replySubmitting) return;
+    if (!replyText.trim() || !replyName.trim() || !replyEmail.trim()) {
+      toast.error(t("validation_required"));
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyEmail.trim())) {
+      toast.error(t("validation_email"));
+      return;
+    }
+    setReplySubmitting(true);
+    try {
+      const { data, error } = await addComment({
         post_id: postId,
         name: replyName,
         email: replyEmail,
@@ -122,6 +151,13 @@ const BlogComments = ({ postId }) => {
       setReplyName("");
       setReplyEmail("");
       setReplyingTo(null);
+      toast.success(
+        data.status === "approved"
+          ? t("approved_confirmation")
+          : t("pending_confirmation"),
+      );
+    } finally {
+      setReplySubmitting(false);
     }
   };
 
@@ -155,12 +191,14 @@ const BlogComments = ({ postId }) => {
       <div className="bg-white rounded-[2.5rem] p-8 shadow-[0_20px_50px_rgba(0,0,0,0.04)] border border-slate-50 mb-16">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <Input
+            aria-label={t("name")}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t("name")}
             className="rounded-xl border-none bg-slate-50 shadow-sm h-12 focus-visible:ring-blue-500"
           />
           <Input
+            aria-label={t("email")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             type="email"
@@ -170,6 +208,7 @@ const BlogComments = ({ postId }) => {
         </div>
         <div className="mb-6">
           <Textarea
+            aria-label={t("comment_placeholder")}
             value={newComment}
             onChange={(e) => setNewComment(e.target.value)}
             placeholder={t("comment_placeholder")}
@@ -179,9 +218,10 @@ const BlogComments = ({ postId }) => {
         <div className="flex justify-end">
           <Button
             onClick={handleAddComment}
+            disabled={submitting}
             className="bg-blue-600 hover:bg-blue-700 text-white rounded-full px-8 h-12 shadow-lg shadow-blue-200 transition-all active:scale-95"
           >
-            {t("submit")}
+            {submitting ? t("submitting") : t("submit")}
           </Button>
         </div>
       </div>
@@ -261,9 +301,10 @@ const BlogComments = ({ postId }) => {
                     </Button>
                     <Button
                       onClick={() => handleReply(comment.id)}
+                      disabled={replySubmitting}
                       className="bg-blue-600 hover:bg-blue-700 text-white rounded-full px-6"
                     >
-                      {t("reply")}
+                      {replySubmitting ? t("submitting") : t("reply")}
                     </Button>
                   </div>
                 </div>

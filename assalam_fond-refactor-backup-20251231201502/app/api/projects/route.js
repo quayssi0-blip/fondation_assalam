@@ -4,6 +4,7 @@ import {
   getAllProjects,
   validateProjectData,
 } from "@/controllers/projectsController";
+import { authorizeAdminRequest, CONTENT_ADMIN_ROLES } from "@/lib/auth";
 
 // Standardized error response format
 const errorResponse = (message, status = 400, details = null) => {
@@ -31,6 +32,12 @@ const successResponse = (data, status = 200) => {
 };
 
 export async function GET(request) {
+  const authorization = await authorizeAdminRequest(
+    request,
+    CONTENT_ADMIN_ROLES,
+  );
+  if (authorization.response) return authorization.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const locale = searchParams.get("locale") || "";
@@ -46,6 +53,12 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const authorization = await authorizeAdminRequest(
+    request,
+    CONTENT_ADMIN_ROLES,
+  );
+  if (authorization.response) return authorization.response;
+
   try {
     const formData = await request.json();
 

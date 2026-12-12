@@ -1,0 +1,502 @@
+{
+  "converted": [
+    {
+      "status": "converted",
+      "path": "1700000000028-jardin-enfants-rihana/IMG_20211001_122643_397.jpg",
+      "bucket": "projets",
+      "target_path": "1700000000028-jardin-enfants-rihana/IMG_20211001_122643_397.webp",
+      "original_size": 17615671,
+      "webp_size": 4527732,
+      "savings_ratio": 0.743,
+      "savings_bytes": 13087939,
+      "original_format": null,
+      "original_mime": "image/jpeg",
+      "new_mime": "image/webp",
+      "old_url": "https://egtzgkakxgjjbikwhnld.supabase.co/storage/v1/object/public/projets/1700000000028-jardin-enfants-rihana/IMG_20211001_122643_397.jpg",
+      "new_url": "https://egtzgkakxgjjbikwhnld.supabase.co/storage/v1/object/public/projets/1700000000028-jardin-enfants-rihana/IMG_20211001_122643_397.webp",
+      "info": {
+        "reused_existing": true
+      }
+    }
+  ],
+  "skipped": [
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "logo_an.webp",
+      "bucket": "assalam"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "logo_ar.webp",
+      "bucket": "assalam"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "logo_fr.webp",
+      "bucket": "assalam"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "partners/markaz_himaya.webp",
+      "bucket": "assalam"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "partners/mobadara.webp",
+      "bucket": "assalam"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "partners/niyabat_anfa.webp",
+      "bucket": "assalam"
+    },
+    {
+      "status": "failed",
+      "reason": "upload_failed",
+      "path": "partners/ta3awon_lwatani.png",
+      "bucket": "assalam",
+      "error": "'bool' object has no attribute 'encode'"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000000-centre-himaya/IDC00750.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000000-centre-himaya/IDC00753.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000000-centre-himaya/IDC00795.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000000-centre-himaya/IDC08713.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000000-centre-himaya/IDC08730.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000000-centre-himaya/IDC08739.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000000-centre-himaya/IDC08868.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000000-centre-himaya/IDC08871.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000000-centre-himaya/IDC08872.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000000-centre-himaya/IDC08879.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000000-centre-himaya/IDC08919.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000014-fataer-al-baraka/DSC07635.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000014-fataer-al-baraka/DSC07636.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000014-fataer-al-baraka/DSC07651.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000014-fataer-al-baraka/DSC07652.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000014-fataer-al-baraka/DSC07654.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000014-fataer-al-baraka/DSC07656.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000014-fataer-al-baraka/DSC07668.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000014-fataer-al-baraka/DSC07690.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000014-fataer-al-baraka/IMG_0503.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000014-fataer-al-baraka/IMG_0516.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000014-fataer-al-baraka/IMG_0524.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000014-fataer-al-baraka/IMG_0594.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000014-fataer-al-baraka/IMG_0598.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000014-fataer-al-baraka/IMG_0602.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000014-fataer-al-baraka/IMG_0632.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000021-nadi-assalam/DSC07549.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000021-nadi-assalam/DSC07552.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000021-nadi-assalam/DSC07558.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000021-nadi-assalam/DSC07580.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000021-nadi-assalam/DSC07584.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000021-nadi-assalam/DSC07589.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000021-nadi-assalam/DSC07593.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000021-nadi-assalam/DSC07603.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000021-nadi-assalam/DSC07611.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000028-jardin-enfants-rihana/DSC03159.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000028-jardin-enfants-rihana/DSC03164.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000028-jardin-enfants-rihana/IMG-20241018-WA0006.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000028-jardin-enfants-rihana/IMG-20241018-WA0007.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000028-jardin-enfants-rihana/IMG-20241018-WA0012.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000028-jardin-enfants-rihana/IMG-20241018-WA0013.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000028-jardin-enfants-rihana/IMG-20241018-WA0037.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000028-jardin-enfants-rihana/IMG_20211001_122643_397.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000028-jardin-enfants-rihana/IMG_20211001_125938_459.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1518.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1532.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1537.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1542.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1553.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1606.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1639.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1670.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1780.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1784.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1786.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1793.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1800.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "failed",
+      "reason": "upload_failed",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1819.jpg",
+      "bucket": "projets",
+      "error": "'bool' object has no attribute 'encode'"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1822.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1830.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1846.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "1700000000035-parrainage-imtiaz/BDSC_1871.webp",
+      "bucket": "projets"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "blogs/centre-himaya-proteger-et-accompagner-les-femmes-en-difficulte-2c35a1a2-8dc8-4e7c-8027-a495a3b3077c.webp",
+      "bucket": "blogs"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "blogs/fataer-al-baraka-ou-tradition-et-innovation-se-rencontrent-e4dca1ab-d090-4f6a-8d3b-aa57375be87b.webp",
+      "bucket": "blogs"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "blogs/jardin-denfants-rihana-lepanouissement-des-plus-petits-4bccf0cd-2b3d-4927-a8ee-430758e22f81.webp",
+      "bucket": "blogs"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "blogs/limpact-de-notre-centre-de-formation-couture-6d3a3f40-abeb-40d3-b126-5efe3e943b74.webp",
+      "bucket": "blogs"
+    },
+    {
+      "status": "skipped",
+      "reason": "already_webp",
+      "path": "blogs/programme-de-parrainage-changer-des-vies-un-etudiant-a-la-fois-a2de80e2-bae4-44f5-9490-261e58125763.webp",
+      "bucket": "blogs"
+    }
+  ],
+  "failed": [],
+  "db_updates": [
+    {
+      "table": "project_images",
+      "id": "cb4727e1-1986-4d85-ab86-3b0cfe92604c",
+      "field": "image_url",
+      "old_url": "https://egtzgkakxgjjbikwhnld.supabase.co/storage/v1/object/public/projets/1700000000028-jardin-enfants-rihana/IMG_20211001_122643_397.jpg",
+      "new_url": "https://egtzgkakxgjjbikwhnld.supabase.co/storage/v1/object/public/projets/1700000000028-jardin-enfants-rihana/IMG_20211001_122643_397.webp"
+    }
+  ],
+  "code_updates": [
+    {
+      "file": "app/[locale]/about/AboutPage.jsx",
+      "kind": "partner",
+      "old": "partners/ta3awon_lwatani.png",
+      "new": "partners/ta3awon_lwatani.webp"
+    },
+    {
+      "file": "app/[locale]/projects/ProjectsPage.jsx",
+      "kind": "partner",
+      "old": "partners/ta3awon_lwatani.png",
+      "new": "partners/ta3awon_lwatani.webp"
+    }
+  ],
+  "deletions": [
+    {
+      "path": "1700000000028-jardin-enfants-rihana/IMG_20211001_122643_397.jpg",
+      "bucket": "projets",
+      "kept": true,
+      "reason": "keep_originals_default"
+    }
+  ]
+}

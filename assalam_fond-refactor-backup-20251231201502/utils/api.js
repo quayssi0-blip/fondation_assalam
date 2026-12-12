@@ -34,10 +34,7 @@ export async function getAuthHeaders() {
       throw new Error("No active session found");
     }
 
-    return {
-      Authorization: `Bearer ${session.access_token}`,
-      "Content-Type": "application/json",
-    };
+    return { Authorization: `Bearer ${session.access_token}` };
   } catch (error) {
     console.error("Error getting auth headers:", error);
     throw error;
@@ -52,6 +49,17 @@ export async function getAuthHeaders() {
  */
 export async function authenticatedFetch(url, options = {}) {
   const headers = await getAuthHeaders();
+  const isFormData =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
+
+  if (
+    !isFormData &&
+    options.body !== undefined &&
+    !options.headers?.["Content-Type"] &&
+    !options.headers?.["content-type"]
+  ) {
+    headers["Content-Type"] = "application/json";
+  }
 
   return fetch(url, {
     ...options,

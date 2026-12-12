@@ -5,7 +5,6 @@ import { ArrowRight, CheckCircle, SkipForward, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useOnboarding } from "@/hooks/admin/useOnboarding";
 import FeatureShowcase from "./FeatureShowcase";
 import QuickStartCards from "./QuickStartCards";
 import WelcomeSection from "./WelcomeSection";
@@ -14,19 +13,17 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(useGSAP);
 }
 
-export default function OnboardingDashboard() {
-  const {
-    completed,
-    step,
-    data,
-    admin,
-    loading,
-    error,
-    completeOnboarding,
-    updateProgress,
-    skipOnboarding,
-    progressPercentage,
-  } = useOnboarding();
+export default function OnboardingDashboard({
+  step,
+  data,
+  admin,
+  loading,
+  error,
+  completeOnboarding,
+  updateProgress,
+  skipOnboarding,
+  progressPercentage,
+}) {
 
   const [currentSection, setCurrentSection] = useState(0);
   const containerRef = useRef();

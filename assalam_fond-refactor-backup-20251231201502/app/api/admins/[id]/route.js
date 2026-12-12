@@ -50,9 +50,12 @@ export async function DELETE(request, { params }) {
 
   try {
     const { id } = await params;
-    await deleteAdmin(id);
+    await deleteAdmin(id, auth.user.id);
     return NextResponse.json({ message: "Admin deleted successfully" });
   } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Failed to delete administrator" },
+      { status: error.status || 500 },
+    );
   }
 }

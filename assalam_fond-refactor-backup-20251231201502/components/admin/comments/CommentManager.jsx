@@ -40,6 +40,7 @@ export default function CommentManager({ isDarkMode = false }) {
     closeCommentView,
     handleCommentSubmit,
     handleDeleteComment,
+    handleBlogModeration,
 
     // Filter handlers
     handleSearchChange,
@@ -47,9 +48,6 @@ export default function CommentManager({ isDarkMode = false }) {
     handleSortChange,
     handlePageChange,
     handlePageSizeChange,
-
-    // Form data handler
-    setCommentFormData,
   } = useCommentsData();
 
   const tableRef = useRef();
@@ -239,9 +237,9 @@ export default function CommentManager({ isDarkMode = false }) {
               onPageChange={handlePageChange}
               onPageSizeChange={handlePageSizeChange}
               onRefresh={fetchComments}
-              onAddNew={() => openCommentFormWithAnimation()}
               onEdit={openCommentViewWithAnimation}
               onDelete={handleDeleteComment}
+              onModerate={handleBlogModeration}
             />
           </div>
         </>

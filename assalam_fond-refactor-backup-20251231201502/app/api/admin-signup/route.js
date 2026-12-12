@@ -42,6 +42,12 @@ export async function POST(request) {
     return NextResponse.json(admin, { status: 201 });
   } catch (error) {
     console.error("Error creating admin from invitation:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    const status =
+      error.message.includes("invitation") ||
+      error.message.includes("Email and password") ||
+      error.message.includes("administrator role")
+        ? 400
+        : 500;
+    return NextResponse.json({ error: error.message }, { status });
   }
 }

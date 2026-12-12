@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { authenticatedFetch } from "@/utils/api";
 
 export default function AnalyticsMetrics({
   isDarkMode = false,
@@ -14,7 +15,7 @@ export default function AnalyticsMetrics({
     const fetchMetrics = async () => {
       try {
         setLoading(true);
-        const response = await fetch(
+        const response = await authenticatedFetch(
           `/api/analytics/overview?period=${period}`,
         );
 

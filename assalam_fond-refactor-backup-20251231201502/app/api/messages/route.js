@@ -3,20 +3,25 @@ import {
   createMessage,
   getAllMessages,
 } from "@/controllers/messagesController";
+import { authorizeAdminRequest, MESSAGE_ADMIN_ROLES } from "@/lib/auth";
 
-export async function GET() {
+export async function GET(request) {
+  const authorization = await authorizeAdminRequest(
+    request,
+    MESSAGE_ADMIN_ROLES,
+  );
+  if (authorization.response) return authorization.response;
+
   try {
-    const data = await getAllMessages();
-
-    // Debug logging to check database response
-    console.log("API Route - Database response:", data);
-    console.log("API Route - Data type:", typeof data);
-    console.log("API Route - Data length:", data?.length);
-    if (data && data.length > 0) {
-      console.log("API Route - First message from DB:", data[0]);
-      console.log("API Route - First message subject:", data[0]?.subject);
-    }
-
+    const { searchParams } = new URL(request.url);
+    const data = await getAllMessages({
+      page: searchParams.get("page"),
+      limit: searchParams.get("limit"),
+      search: searchParams.get("search"),
+      status: searchParams.get("status"),
+      sortBy: searchParams.get("sortBy"),
+      sortOrder: searchParams.get("sortOrder"),
+    });
     return NextResponse.json(data);
   } catch (error) {
     console.error("API Route - Error:", error);

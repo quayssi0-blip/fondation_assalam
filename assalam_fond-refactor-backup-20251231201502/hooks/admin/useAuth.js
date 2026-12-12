@@ -1,70 +1,101 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { createClient } from "@/utils/supabase/client";
 
 const AuthContext = createContext();
 
 const supabase = createClient();
+const validAdminRoles = new Set([
+  "super_admin",
+  "content_manager",
+  "messages_manager",
+  "admin",
+]);
 
 export function AuthProvider({ children }) {
   const [currentAdmin, setCurrentAdmin] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Check for existing session on mount
-  useEffect(() => {
-    checkUser();
-
-    // Listen for auth changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (session?.user) {
-        await loadAdminData(session.user.id);
-      } else {
+  const loadAdminData = useCallback(async (accessToken) => {
+    try {
+      if (!accessToken) return null;
+      const response = await fetch("/api/admin/session", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          await supabase.auth.signOut();
+        }
         setCurrentAdmin(null);
+        return null;
       }
-      setLoading(false);
-    });
 
-    return () => subscription.unsubscribe();
-  }, [checkUser, loadAdminData]);
-
-  const checkUser = async () => {
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (session?.user) {
-        await loadAdminData(session.user.id);
-      }
-    } catch (error) {
-      console.error("Error checking auth session:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadAdminData = async (userId) => {
-    try {
-      const { data: adminData, error } = await supabase
-        .from("admins")
-        .select("*")
-        .eq("id", userId)
-        .single();
-
-      if (error || !adminData) {
-        console.error("Admin not found in database:", error);
+      const { admin: adminData } = await response.json();
+      if (!adminData || !validAdminRoles.has(adminData.role)) {
         await supabase.auth.signOut();
         setCurrentAdmin(null);
-        return;
+        return null;
       }
 
       setCurrentAdmin(adminData);
+      return adminData;
     } catch (error) {
       console.error("Error loading admin data:", error);
       setCurrentAdmin(null);
+      return null;
     }
-  };
+  }, []);
+
+  const checkUser = useCallback(async () => {
+    try {
+      const {
+        data: { session },
+        error,
+      } = await supabase.auth.getSession();
+      if (error) throw error;
+      if (session?.user) await loadAdminData(session.access_token);
+      else setCurrentAdmin(null);
+    } catch (error) {
+      console.error("Error checking auth session:", error);
+      setCurrentAdmin(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [loadAdminData]);
+
+  useEffect(() => {
+    let active = true;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      if (!session?.user) {
+        setCurrentAdmin(null);
+        setLoading(false);
+        return;
+      }
+
+      // Defer Supabase queries until the auth callback has released its lock.
+      Promise.resolve().then(async () => {
+        if (!active) return;
+        await loadAdminData(session.access_token);
+        if (active) setLoading(false);
+      });
+    });
+
+    checkUser();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [checkUser, loadAdminData]);
 
   const login = async (email, password) => {
     setLoading(true);
@@ -78,20 +109,12 @@ export function AuthProvider({ children }) {
 
       if (authError) throw authError;
 
-      // Then check if user is an admin
-      const { data: adminData, error: adminError } = await supabase
-        .from("admins")
-        .select("*")
-        .eq("id", authData.user.id)
-        .single();
-
-      if (adminError || !adminData) {
-        // Not an admin, sign out
+      // Verify membership and role server-side with the signed access token.
+      const adminData = await loadAdminData(authData.session.access_token);
+      if (!adminData) {
         await supabase.auth.signOut();
         throw new Error("Access denied. Admin privileges required.");
       }
-
-      setCurrentAdmin(adminData);
       return { success: true };
     } catch (error) {
       setCurrentAdmin(null);

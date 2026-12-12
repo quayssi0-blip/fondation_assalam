@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { authenticatedFetch } from "@/utils/api";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(useGSAP);
@@ -55,7 +56,7 @@ export default function AnalyticsCharts({ isDarkMode = false }) {
     const fetchChartData = async () => {
       try {
         setLoading(true);
-        const response = await fetch(
+        const response = await authenticatedFetch(
           `/api/analytics/charts?period=${period}&chartType=${chartType}`,
         );
 

@@ -14,6 +14,7 @@ import {
   resolveBlogImage,
 } from "@/utils/mediaImages";
 import { mergeProjectTranslation } from "@/utils/projectTranslationUtils";
+import { normalizeProjectStatus } from "@/utils/projectUtils";
 import { createClient } from "@/utils/supabase/client";
 
 const AppDataContext = createContext();
@@ -22,7 +23,6 @@ const AppDataContext = createContext();
  * @typedef {Object} AppDataContextType
  * @property {Array} blogs - Blog posts data
  * @property {Array} projects - Projects data
- * @property {Object|null} siteConfig - Site configuration
  * @property {Array} allProjectImages - All project images
  * @property {boolean} loading - Loading state
  * @property {string} selectedLanguage - Selected language
@@ -38,7 +38,6 @@ export const AppDataProvider = ({ children, initialData = {} }) => {
   // Initialize state with server-provided data to prevent hydration mismatch
   const [blogs, setBlogs] = useState(initialData.blogs || []);
   const [projects, setProjects] = useState(initialData.projects || []);
-  const [siteConfig, setSiteConfig] = useState(initialData.siteConfig || null);
   const [allProjectImages, setAllProjectImages] = useState(
     initialData.allProjectImages || [],
   );
@@ -58,16 +57,13 @@ export const AppDataProvider = ({ children, initialData = {} }) => {
 
   // 1. Fetching Function l-ga3 l-tables
   const fetchData = useCallback(async () => {
-    console.log("fetchData called at", new Date().toISOString());
     setLoading(true);
 
     let blogsData = [];
     let projectsData = [];
-    let configData = null;
     let imagesData = [];
 
     try {
-      console.time("fetchBlogs");
       const blogsRes = await fetch(
         `/api/blog-posts?locale=${locale || ""}&limit=1000&status=published`,
       );
@@ -77,15 +73,6 @@ export const AppDataProvider = ({ children, initialData = {} }) => {
       }
       blogsData = Array.isArray(data.blogs) ? data.blogs : [];
       setBlogsError(null);
-      console.timeEnd("fetchBlogs");
-      console.log(`Fetched ${blogsData.length} blog posts`);
-      if (blogsData.length > 0) {
-        const totalComments = blogsData.reduce(
-          (sum, post) => sum + (post.comments?.length || 0),
-          0,
-        );
-        console.log(`Total comments across all posts: ${totalComments}`);
-      }
     } catch (error) {
       setBlogsError(error.message);
       console.error("Error fetching blog_posts:", error);
@@ -102,7 +89,7 @@ export const AppDataProvider = ({ children, initialData = {} }) => {
       const { data: projectsList, error: projectsError } = await supabase
         .from("projects")
         .select("*")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: true });
 
       if (projectsError) throw projectsError;
 
@@ -147,19 +134,6 @@ export const AppDataProvider = ({ children, initialData = {} }) => {
 
     try {
       const supabase = createClient();
-      const configRes = await supabase.from("config_site").select("*").single();
-      configData = configRes.data || null;
-    } catch (error) {
-      console.error("Error fetching config_site:", error);
-      console.error("Error details:", {
-        message: error.message,
-        name: error.name,
-        stack: error.stack,
-      });
-    }
-
-    try {
-      const supabase = createClient();
       const imagesRes = await supabase.from("project_images").select("*");
       imagesData = imagesRes.data || [];
     } catch (error) {
@@ -179,8 +153,15 @@ export const AppDataProvider = ({ children, initialData = {} }) => {
         image: resolveBlogImage(blog, usableImages, index),
       })),
     );
-    setProjects(attachProjectImages(projectsData, usableImages));
-    setSiteConfig(configData);
+    setProjects(
+      attachProjectImages(
+        projectsData.map((project) => ({
+          ...project,
+          status: normalizeProjectStatus(project.status),
+        })),
+        usableImages,
+      ),
+    );
     setAllProjectImages(usableImages);
 
     setLoading(false);
@@ -200,39 +181,36 @@ export const AppDataProvider = ({ children, initialData = {} }) => {
   }, [selectedLanguage]);
 
   // 2. Add Comment (Table: comments)
-  const addComment = useCallback(async (commentData) => {
-    try {
-      const response = await fetch("/api/blog-comments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(commentData),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        return {
-          data: null,
-          error: new Error(data.error || "Failed to add comment"),
-        };
-      }
+  const addComment = useCallback(
+    async (commentData) => {
+      try {
+        const response = await fetch("/api/blog-comments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(commentData),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          return {
+            data: null,
+            error: new Error(data.error || "Failed to add comment"),
+          };
+        }
 
-      setBlogs((prev) =>
-        prev.map((post) =>
-          post.id === commentData.post_id
-            ? { ...post, comments: [...(post.comments || []), data] }
-            : post,
-        ),
-      );
-      return { data, error: null };
-    } catch (error) {
-      console.error("Error adding comment:", error);
-      console.error("Error details:", {
-        message: error.message,
-        name: error.name,
-        stack: error.stack,
-      });
-      return { data: null, error };
-    }
-  }, []);
+        if (data.status === "approved") await fetchData();
+        return { data, error: null };
+      } catch (error) {
+        console.error("Error adding comment:", error);
+        console.error("Error details:", {
+          message: error.message,
+          name: error.name,
+          stack: error.stack,
+        });
+        return { data: null, error };
+      }
+    },
+    [fetchData],
+  );
 
   // 3. Send Message (Table: messages)
   const sendMessage = useCallback(async (messageData) => {
@@ -258,7 +236,6 @@ export const AppDataProvider = ({ children, initialData = {} }) => {
     () => ({
       blogs,
       projects,
-      siteConfig,
       allProjectImages,
       loading,
       blogsError,
@@ -271,7 +248,6 @@ export const AppDataProvider = ({ children, initialData = {} }) => {
     [
       blogs,
       projects,
-      siteConfig,
       allProjectImages,
       loading,
       blogsError,

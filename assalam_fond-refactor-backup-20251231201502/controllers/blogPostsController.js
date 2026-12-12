@@ -1,7 +1,30 @@
 import { normalizeBlogContentBlocks } from "@/utils/blogContent";
-import { createAdminClient } from "@/utils/supabase/client";
+import { blogTagsToInput, blogTagsToJson } from "@/utils/blogTags";
+import { generateSlug } from "@/utils/slugGenerator";
+import { createAdminClient } from "@/utils/supabase/admin";
 
 const getSupabase = () => createAdminClient();
+
+const resolveBlogSlug = async (requestedSlug, title, excludeId = null) => {
+  const baseSlug = generateSlug(requestedSlug || title);
+  const supabase = getSupabase();
+
+  for (let suffix = 0; suffix < 1000; suffix += 1) {
+    const candidate = suffix === 0 ? baseSlug : `${baseSlug}-${suffix}`;
+    let query = supabase.from("blog_posts").select("id").eq("slug", candidate);
+    if (excludeId) query = query.neq("id", excludeId);
+    const { data, error } = await query.limit(1).maybeSingle();
+    if (error) throw error;
+    if (!data) return candidate;
+    if (requestedSlug) {
+      const error = new Error("This blog slug is already in use");
+      error.status = 409;
+      throw error;
+    }
+  }
+
+  throw new Error("Unable to generate a unique blog slug");
+};
 
 const isMissingBlogTranslationsRelation = (error) =>
   ["42P01", "PGRST200", "PGRST205"].includes(error?.code) ||
@@ -13,29 +36,91 @@ const isMissingBlogTranslationsRelation = (error) =>
 const normalizeBlogComments = (blogs) =>
   blogs.map((blog) => ({
     ...blog,
-    comments: (blog.comments || []).map((comment) => ({
-      ...comment,
-      post_id: comment.blog_id,
-      content: comment.message,
-      parent_id: comment.parent_id ?? null,
-    })),
+    comments: (blog.comments || [])
+      .filter(
+        (comment) =>
+          comment.is_approved === true && comment.is_published === true,
+      )
+      .map(({ email: _email, ...comment }) => ({
+        ...comment,
+        post_id: comment.blog_id,
+        content: comment.message,
+        parent_id: comment.parent_id ?? null,
+        status: "approved",
+      })),
   }));
+
+export const getBlogCategories = async () => {
+  const { data, error } = await getSupabase()
+    .from("blog_posts")
+    .select("category")
+    .not("category", "is", null)
+    .limit(10000);
+
+  if (error) throw error;
+
+  const categories = new Set(
+    (data || [])
+      .map((row) => row.category)
+      .filter((category) => typeof category === "string" && category.trim()),
+  );
+  return Array.from(categories).sort((a, b) => a.localeCompare(b));
+};
 
 export const getAllBlogPosts = async (filters = {}) => {
   const {
-    page = 1,
-    limit = 10,
+    page: requestedPage = 1,
+    limit: requestedLimit = 10,
     search = "",
     status = "all",
     category = "all",
-    sortBy = "updated_at",
-    sortOrder = "desc",
+    sortBy: requestedSortBy = "updated_at",
+    sortOrder: requestedSortOrder = "desc",
     locale,
   } = filters;
+
+  const page = Number.isInteger(Number(requestedPage)) && Number(requestedPage) > 0
+    ? Number(requestedPage)
+    : 1;
+  const limit = Number.isInteger(Number(requestedLimit)) && Number(requestedLimit) > 0
+    ? Math.min(Number(requestedLimit), 100)
+    : 10;
+  const sortableFields = new Set([
+    "title",
+    "slug",
+    "category",
+    "status",
+    "views",
+    "published_at",
+    "updated_at",
+  ]);
+  const sortBy = sortableFields.has(requestedSortBy)
+    ? requestedSortBy
+    : "updated_at";
+  const sortOrder = requestedSortOrder === "asc" ? "asc" : "desc";
 
   console.log("getAllBlogPosts called with filters:", filters);
 
   const includesTranslations = Boolean(locale && locale !== "fr");
+  let translatedBlogIds = [];
+  if (search && !includesTranslations) {
+    const { data: translationMatches, error: searchTranslationError } =
+      await getSupabase()
+        .from("blogs_translation")
+        .select("blog_id")
+        .or(
+          `title.ilike.%${search}%,excerpt.ilike.%${search}%,content.ilike.%${search}%`,
+        );
+
+    if (
+      searchTranslationError &&
+      !isMissingBlogTranslationsRelation(searchTranslationError)
+    ) {
+      throw searchTranslationError;
+    }
+    translatedBlogIds = (translationMatches || []).map((row) => row.blog_id);
+  }
+
   const buildQuery = (withTranslations) => {
     let query = getSupabase()
       .from("blog_posts")
@@ -56,8 +141,13 @@ export const getAllBlogPosts = async (filters = {}) => {
           `title.ilike.%${search}%,content.ilike.%${search}%,excerpt.ilike.%${search}%,blogs_translation.title.ilike.%${search}%,blogs_translation.content.ilike.%${search}%,blogs_translation.excerpt.ilike.%${search}%`,
         );
       } else {
+        const searchFields =
+          "title.ilike.%SEARCH%,content.ilike.%SEARCH%,excerpt.ilike.%SEARCH%";
+        const searchExpression = searchFields.replaceAll("SEARCH", search);
         query = query.or(
-          `title.ilike.%${search}%,content.ilike.%${search}%,excerpt.ilike.%${search}%`,
+          translatedBlogIds.length
+            ? `${searchExpression},id.in.(${translatedBlogIds.join(",")})`
+            : searchExpression,
         );
       }
     }
@@ -188,37 +278,27 @@ export const createBlogPost = async (blogPostData) => {
   delete processedData.content_ar;
   delete processedData.content_blocks_ar;
 
-  // Auto-generate slug from title if not provided
-  if (!processedData.slug && processedData.title) {
-    processedData.slug = processedData.title.toLowerCase().replace(/\s+/g, "-");
-  }
+  processedData.slug = await resolveBlogSlug(
+    processedData.slug,
+    processedData.title,
+  );
 
   // Initialize views to 0 if not provided
   processedData.views = processedData.views || 0;
+  processedData.tags = blogTagsToJson(processedData.tags);
+  processedData.share_on_social = Boolean(processedData.share_on_social);
 
-  const { data, error } = await getSupabase()
-    .from("blog_posts")
-    .insert([processedData])
-    .select();
+  const { data, error } = await getSupabase().rpc(
+    "save_blog_post_with_translations",
+    {
+      p_blog_id: null,
+      p_blog_data: processedData,
+      p_translations: translations,
+    },
+  );
 
   if (error) throw error;
-  const blogPost = data[0];
-
-  // Save translations
-  if (translations.length > 0) {
-    const translationData = translations.map((translation) => ({
-      ...translation,
-      blog_id: blogPost.id,
-    }));
-
-    const { error: translationError } = await getSupabase()
-      .from("blogs_translation")
-      .insert(translationData);
-
-    if (translationError) throw translationError;
-  }
-
-  return blogPost;
+  return data;
 };
 
 export const getBlogPostById = async (id) => {
@@ -230,7 +310,11 @@ export const getBlogPostById = async (id) => {
 
   if (error) throw error;
   if (!data) throw new Error("Blog post not found");
-  return normalizeBlogComments([data])[0];
+  return {
+    ...normalizeBlogComments([data])[0],
+    tags: blogTagsToInput(data.tags),
+    share_on_social: Boolean(data.share_on_social),
+  };
 };
 
 export const getBlogPostWithTranslations = async (id) => {
@@ -269,62 +353,54 @@ export const getBlogPostWithTranslations = async (id) => {
     slug: mainBlog.slug,
     category: mainBlog.category,
     status: mainBlog.status,
-    published_at: mainBlog.published_at,
-    tags: mainBlog.tags || "",
+    published_at: mainBlog.published_at
+      ? String(mainBlog.published_at).slice(0, 10)
+      : "",
+    tags: blogTagsToInput(mainBlog.tags),
     image: mainBlog.image,
+    share_on_social: Boolean(mainBlog.share_on_social),
 
     // Multilingual fields
     title: {
       fr: mainBlog.title || "",
-      en: mainBlog.title || "",
-      ar: mainBlog.title || "",
+      en: "",
+      ar: "",
     },
     excerpt: {
       fr: mainBlog.excerpt || "",
-      en: mainBlog.excerpt || "",
-      ar: mainBlog.excerpt || "",
+      en: "",
+      ar: "",
     },
     content: {
       fr: mainBlog.content || "",
-      en: mainBlog.content || "",
-      ar: mainBlog.content || "",
+      en: "",
+      ar: "",
     },
     contentBlocks: {
       fr: normalizeBlogContentBlocks(mainBlog.content_blocks, mainBlog.content),
-      en: normalizeBlogContentBlocks(mainBlog.content_blocks, mainBlog.content),
-      ar: normalizeBlogContentBlocks(mainBlog.content_blocks, mainBlog.content),
+      en: [],
+      ar: [],
     },
   };
 
   // Fill in translation data
-  const frenchBlocks = multilingualData.contentBlocks.fr;
   (translations || []).forEach((translation) => {
     if (translation.lang === "en") {
-      multilingualData.title.en = translation.title || mainBlog.title || "";
-      multilingualData.excerpt.en =
-        translation.excerpt || mainBlog.excerpt || "";
-      multilingualData.content.en =
-        translation.content || mainBlog.content || "";
+      multilingualData.title.en = translation.title || "";
+      multilingualData.excerpt.en = translation.excerpt || "";
+      multilingualData.content.en = translation.content || "";
       multilingualData.contentBlocks.en = normalizeBlogContentBlocks(
         translation.content_blocks,
-        translation.content || mainBlog.content,
+        translation.content || "",
       );
-      if (multilingualData.contentBlocks.en.length === 0) {
-        multilingualData.contentBlocks.en = frenchBlocks;
-      }
     } else if (translation.lang === "ar") {
-      multilingualData.title.ar = translation.title || mainBlog.title || "";
-      multilingualData.excerpt.ar =
-        translation.excerpt || mainBlog.excerpt || "";
-      multilingualData.content.ar =
-        translation.content || mainBlog.content || "";
+      multilingualData.title.ar = translation.title || "";
+      multilingualData.excerpt.ar = translation.excerpt || "";
+      multilingualData.content.ar = translation.content || "";
       multilingualData.contentBlocks.ar = normalizeBlogContentBlocks(
         translation.content_blocks,
-        translation.content || mainBlog.content,
+        translation.content || "",
       );
-      if (multilingualData.contentBlocks.ar.length === 0) {
-        multilingualData.contentBlocks.ar = frenchBlocks;
-      }
     }
   });
 
@@ -333,6 +409,19 @@ export const getBlogPostWithTranslations = async (id) => {
 
 export const updateBlogPost = async (id, updateData) => {
   const processedData = { ...updateData };
+  if (processedData.tags !== undefined) {
+    processedData.tags = blogTagsToJson(processedData.tags);
+  }
+  if (processedData.share_on_social !== undefined) {
+    processedData.share_on_social = Boolean(processedData.share_on_social);
+  }
+  if (processedData.slug !== undefined || processedData.title) {
+    processedData.slug = await resolveBlogSlug(
+      processedData.slug,
+      processedData.title,
+      id,
+    );
+  }
   if (processedData.content_blocks !== undefined) {
     processedData.content_blocks = normalizeBlogContentBlocks(
       processedData.content_blocks,
@@ -387,39 +476,17 @@ export const updateBlogPost = async (id, updateData) => {
   delete processedData.content_ar;
   delete processedData.content_blocks_ar;
 
-  const { data, error } = await getSupabase()
-    .from("blog_posts")
-    .update(processedData)
-    .eq("id", id)
-    .select();
+  const { data, error } = await getSupabase().rpc(
+    "save_blog_post_with_translations",
+    {
+      p_blog_id: id,
+      p_blog_data: processedData,
+      p_translations: translations,
+    },
+  );
 
   if (error) throw error;
-  if (!data || data.length === 0) throw new Error("Blog post not found");
-
-  const blogPost = data[0];
-
-  // Save/update translations
-  if (translations.length > 0) {
-    for (const translation of translations) {
-      const { error: translationError } = await getSupabase()
-        .from("blogs_translation")
-        .upsert(
-          {
-            blog_id: id,
-            lang: translation.lang,
-            title: translation.title,
-            excerpt: translation.excerpt,
-            content: translation.content,
-            content_blocks: translation.content_blocks,
-          },
-          { onConflict: ["blog_id", "lang"] },
-        );
-
-      if (translationError) throw translationError;
-    }
-  }
-
-  return blogPost;
+  return data;
 };
 
 export const deleteBlogPost = async (id) => {
@@ -432,46 +499,37 @@ export const deleteBlogPost = async (id) => {
 };
 
 export const saveBlogTranslations = async (blogId, translationData) => {
-  // Extract translation data from multilingual structure
-  const translations = [];
-
-  // English translation
-  if (translationData.title?.en) {
-    translations.push({
-      lang: "en",
-      title: translationData.title.en,
-      excerpt: translationData.excerpt.en || "",
-      content: translationData.content?.en || "",
-      content_blocks: normalizeBlogContentBlocks(
-        translationData.contentBlocks?.en,
-        translationData.content?.en,
-      ),
+  for (const lang of ["en", "ar"]) {
+    const contentBlocks = normalizeBlogContentBlocks(
+      translationData.contentBlocks?.[lang],
+      translationData.content?.[lang],
+    );
+    const translation = {
       blog_id: blogId,
-    });
-  }
+      lang,
+      title: translationData.title?.[lang]?.trim() || "",
+      excerpt: translationData.excerpt?.[lang]?.trim() || "",
+      content: translationData.content?.[lang]?.trim() || "",
+      content_blocks: contentBlocks,
+    };
+    const hasTranslation = Boolean(
+      translation.title ||
+        translation.excerpt ||
+        translation.content ||
+        contentBlocks.length,
+    );
 
-  // Arabic translation
-  if (translationData.title?.ar) {
-    translations.push({
-      lang: "ar",
-      title: translationData.title.ar,
-      excerpt: translationData.excerpt.ar || "",
-      content: translationData.content?.ar || "",
-      content_blocks: normalizeBlogContentBlocks(
-        translationData.contentBlocks?.ar,
-        translationData.content?.ar,
-      ),
-      blog_id: blogId,
-    });
-  }
+    const result = hasTranslation
+      ? await getSupabase()
+          .from("blogs_translation")
+          .upsert(translation, { onConflict: "blog_id,lang" })
+      : await getSupabase()
+          .from("blogs_translation")
+          .delete()
+          .eq("blog_id", blogId)
+          .eq("lang", lang);
 
-  // Save translations to database
-  if (translations.length > 0) {
-    const { error } = await getSupabase()
-      .from("blogs_translation")
-      .upsert(translations, { onConflict: ["blog_id", "lang"] });
-
-    if (error) throw error;
+    if (result.error) throw result.error;
   }
 
   return { message: "Translations saved successfully" };

@@ -13,8 +13,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { authenticatedFetch } from "@/utils/api";
 
-export default function CommentView({ comment, onClose, isDarkMode = false }) {
+export default function CommentView({ comment, onClose }) {
   const [status, setStatus] = useState(comment?.status || "pending");
   const [isUpdating, setIsUpdating] = useState(false);
 
@@ -23,7 +24,7 @@ export default function CommentView({ comment, onClose, isDarkMode = false }) {
   const handleStatusUpdate = async () => {
     setIsUpdating(true);
     try {
-      const response = await fetch(`/api/comments/${comment.id}`, {
+      const response = await authenticatedFetch(`/api/comments/${comment.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
@@ -169,44 +170,72 @@ export default function CommentView({ comment, onClose, isDarkMode = false }) {
           </CardContent>
         </Card>
 
-        {/* Status Update Card */}
-        <Card className="bg-white rounded-lg shadow-sm border border-gray-200 dark:bg-slate-800 dark:border-slate-600">
-          <CardHeader>
-            <CardTitle className="text-lg">Update Status</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="comment-status"
-                  className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1"
-                >
-                  Comment Status
-                </label>
-                <Select value={status} onValueChange={setStatus}>
-                  <SelectTrigger className="dark:bg-slate-700 dark:border-slate-600 dark:text-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="approved">Approved</SelectItem>
-                    <SelectItem value="rejected">Rejected</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+        {comment.source === "blog_comments" && (
+          <Card className="bg-white rounded-lg shadow-sm border border-gray-200 dark:bg-slate-800 dark:border-slate-600">
+            <CardHeader>
+              <CardTitle className="text-lg">Blog moderation</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p>Post: {comment.post_title || comment.post_id}</p>
+              {comment.parent_id && (
+                <p>
+                  Reply to: {comment.parent_name || "Parent comment"} —{" "}
+                  {comment.parent_message}
+                </p>
+              )}
+              <p>
+                Approval: {comment.is_approved ? "Approved" : "Pending"}
+                {" · "}publication:{" "}
+                {comment.is_published ? "Published" : "Unpublished"}
+              </p>
+              <p className="text-sm text-slate-500">
+                Use Approve, Publish, or Unpublish from the comments list.
+                Delete permanently removes this comment and its replies.
+              </p>
+            </CardContent>
+          </Card>
+        )}
 
-            <div className="flex justify-end">
-              <Button
-                onClick={handleStatusUpdate}
-                disabled={isUpdating || status === comment.status}
-                className="bg-blue-600 hover:bg-blue-700"
-              >
-                {isUpdating ? "Updating..." : "Update Status"}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        {/* Status Update Card */}
+        {comment.source !== "blog_comments" && (
+          <Card className="bg-white rounded-lg shadow-sm border border-gray-200 dark:bg-slate-800 dark:border-slate-600">
+            <CardHeader>
+              <CardTitle className="text-lg">Update Status</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label
+                    htmlFor="comment-status"
+                    className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1"
+                  >
+                    Comment Status
+                  </label>
+                  <Select value={status} onValueChange={setStatus}>
+                    <SelectTrigger className="dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pending">Pending</SelectItem>
+                      <SelectItem value="approved">Approved</SelectItem>
+                      <SelectItem value="rejected">Rejected</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <Button
+                  onClick={handleStatusUpdate}
+                  disabled={isUpdating || status === comment.status}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  {isUpdating ? "Updating..." : "Update Status"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );

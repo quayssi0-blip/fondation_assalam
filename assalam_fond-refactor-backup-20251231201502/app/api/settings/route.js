@@ -17,15 +17,20 @@ export async function GET(request) {
     const grouped = searchParams.get("grouped");
     const publicOnly = searchParams.get("public");
 
-    // Get a specific setting by key
-    if (key) {
-      const data = await getSetting(key);
-      return NextResponse.json({ success: true, data });
-    }
-
     // Get public settings only
     if (publicOnly === "true") {
       const data = await getPublicSettings();
+      return NextResponse.json({ success: true, data });
+    }
+
+    const auth = await requireAdminAuth(request, "super_admin");
+    if (auth.error) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    // Get a specific setting by key after authorization.
+    if (key) {
+      const data = await getSetting(key);
       return NextResponse.json({ success: true, data });
     }
 
@@ -49,7 +54,7 @@ export async function GET(request) {
 
 export async function PUT(request) {
   // Require admin authentication for updating settings
-  const auth = await requireAdminAuth(request, "admin");
+  const auth = await requireAdminAuth(request, "super_admin");
   if (auth.error) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }

@@ -1,12 +1,13 @@
 "use client";
 
 import { Eye, EyeOff, Lock, Mail, Shield, User } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export default function AdminSignupPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { locale } = useParams();
   const token = searchParams.get("secret");
 
   const [isValid, setIsValid] = useState(null);
@@ -75,7 +76,8 @@ export default function AdminSignupPage() {
 
       if (response.ok) {
         // Redirect to login or panel
-        router.push("/login?message=Account created successfully");
+        const loginPath = locale === "fr" ? "/login" : `/${locale}/login`;
+        router.push(`${loginPath}?message=Account%20created%20successfully`);
       } else {
         setError(data.error);
       }

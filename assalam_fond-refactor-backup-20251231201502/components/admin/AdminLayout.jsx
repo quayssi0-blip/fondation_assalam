@@ -3,12 +3,13 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { LogOut, Moon, Sun } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useAdminContext } from "@/hooks/admin/useAdminContext";
 import { useAdminNavigation } from "@/hooks/admin/useAdminNavigation";
 import { useAuth } from "@/hooks/admin/useAuth";
 import { useOnboarding } from "@/hooks/admin/useOnboarding";
+import AnalyticsOverview from "./analytics/AnalyticsOverview";
 import AdminList from "./admins/AdminList";
 import AdminModal from "./admins/AdminModal";
 import BlogManager from "./blogs/BlogManager";
@@ -22,11 +23,11 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(useGSAP);
 }
 
-export default function AdminLayout({ children, isLoading = false }) {
+export default function AdminLayout() {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const { activeMenu, menuItems, handleMenuClick } = useAdminNavigation();
   const adminContext = useAdminContext();
-  const { completed, isNewUser, loading: onboardingLoading } = useOnboarding();
+  const onboarding = useOnboarding();
   const { currentAdmin, logout } = useAuth();
 
   const sidebarRef = useRef();
@@ -35,16 +36,18 @@ export default function AdminLayout({ children, isLoading = false }) {
   const menuItemRefs = useRef([]);
 
   const toggleTheme = () => {
-    setIsDarkMode(!isDarkMode);
+    setIsDarkMode((current) => {
+      const next = !current;
+      localStorage.setItem("admin-theme", next ? "dark" : "light");
+      return next;
+    });
   };
 
   // Content rendering based on active menu
   const renderContent = () => {
     switch (activeMenu) {
       case "dashboard":
-        return (
-          <DashboardOverview isDarkMode={isDarkMode} isLoading={isLoading} />
-        );
+        return <DashboardOverview isDarkMode={isDarkMode} />;
 
       case "admins":
         return (
@@ -87,10 +90,11 @@ export default function AdminLayout({ children, isLoading = false }) {
       case "projects":
         return <ProjectManager isDarkMode={isDarkMode} />;
 
+      case "analytics":
+        return <AnalyticsOverview isDarkMode={isDarkMode} />;
+
       default:
-        return (
-          <DashboardOverview isDarkMode={isDarkMode} isLoading={isLoading} />
-        );
+        return <DashboardOverview isDarkMode={isDarkMode} />;
     }
   };
 
@@ -123,6 +127,13 @@ export default function AdminLayout({ children, isLoading = false }) {
   };
 
   // Menu animation effect
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("admin-theme");
+    if (savedTheme === "dark" || savedTheme === "light") {
+      setIsDarkMode(savedTheme === "dark");
+    }
+  }, []);
+
   useEffect(() => {
     // Reset all menu items
     menuItemRefs.current.forEach((ref) => {
@@ -158,13 +169,25 @@ export default function AdminLayout({ children, isLoading = false }) {
   }, [isDarkMode]);
 
   // Show onboarding for new users who haven't completed it
-  if (!onboardingLoading && isNewUser && !completed) {
-    return <OnboardingDashboard />;
+  if (!onboarding.loading && !onboarding.error && onboarding.isNewUser) {
+    return (
+      <OnboardingDashboard
+        step={onboarding.step}
+        data={onboarding.data}
+        admin={onboarding.admin}
+        loading={onboarding.loading}
+        error={onboarding.error}
+        completeOnboarding={onboarding.completeOnboarding}
+        updateProgress={onboarding.updateProgress}
+        skipOnboarding={onboarding.skipOnboarding}
+        progressPercentage={onboarding.progressPercentage}
+      />
+    );
   }
 
   return (
     <div
-      className={`min-h-screen ${isDarkMode ? "dark-mode-bg text-white" : "bg-slate-50"} font-['Inter','Plus_Jakarta_Sans',sans-serif]`}
+      className={`min-h-screen ${isDarkMode ? "dark-mode-bg text-white" : "bg-slate-50"} font-readex-pro`}
     >
       {/* Top Bar */}
       <div
@@ -175,7 +198,6 @@ export default function AdminLayout({ children, isLoading = false }) {
         </div>
         <div className="flex items-center space-x-6">
           <Avatar>
-            <AvatarImage src="/admin-avatar.jpg" alt="Admin" />
             <AvatarFallback className="bg-blue-500 text-white">
               {currentAdmin?.name?.charAt(0)?.toUpperCase() || "A"}
             </AvatarFallback>

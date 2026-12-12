@@ -13,10 +13,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { authenticatedFetch } from "@/utils/api";
 import {
   blogBlocksToPlainText,
   normalizeBlogContentBlocks,
 } from "@/utils/blogContent";
+import { generateSlug } from "@/utils/slugGenerator";
 
 const blogLanguages = ["fr", "en", "ar"];
 
@@ -42,6 +44,7 @@ export default function BlogForm({
       published_at: "",
       tags: "",
       image: "",
+      share_on_social: false,
 
       // Multilingual fields
       title: { fr: "", en: "", ar: "" },
@@ -53,7 +56,7 @@ export default function BlogForm({
 
   const [localValidationErrors, setLocalValidationErrors] = useState({});
   const [activeLanguage, setActiveLanguage] = useState("fr");
-  const [_isLoading, _setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [imagePreview, setImagePreview] = useState("");
   const formRef = useRef();
@@ -109,8 +112,8 @@ export default function BlogForm({
       title: { ...prev.title, [language]: title },
       slug:
         language === "fr" &&
-        (!prev.slug || prev.slug === title.toLowerCase().replace(/\s+/g, "-"))
-          ? title.toLowerCase().replace(/\s+/g, "-")
+        (!prev.slug || prev.slug === generateSlug(prev.title.fr))
+          ? generateSlug(title)
           : prev.slug,
     }));
 
@@ -123,7 +126,7 @@ export default function BlogForm({
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     // Validate all required fields
@@ -141,7 +144,10 @@ export default function BlogForm({
     }
 
     // Validate English fields
-    if (localFormData.title.en && localFormData.title.en.trim() !== "") {
+    if (
+      [localFormData.title.en, localFormData.excerpt.en, localFormData.content.en]
+        .some((value) => value?.trim())
+    ) {
       if (!localFormData.excerpt.en || localFormData.excerpt.en.trim() === "") {
         errors.excerpt = {
           ...errors.excerpt,
@@ -157,7 +163,10 @@ export default function BlogForm({
     }
 
     // Validate Arabic fields
-    if (localFormData.title.ar && localFormData.title.ar.trim() !== "") {
+    if (
+      [localFormData.title.ar, localFormData.excerpt.ar, localFormData.content.ar]
+        .some((value) => value?.trim())
+    ) {
       if (!localFormData.excerpt.ar || localFormData.excerpt.ar.trim() === "") {
         errors.excerpt = {
           ...errors.excerpt,
@@ -183,7 +192,12 @@ export default function BlogForm({
     }
 
     setLocalValidationErrors({});
-    onSubmit(e, localFormData);
+    setIsSaving(true);
+    try {
+      await onSubmit(e, localFormData);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleInputChange = useCallback(
@@ -259,7 +273,7 @@ export default function BlogForm({
       formData.append("file", file);
       formData.append("bucket", "blogs");
 
-      const response = await fetch("/api/upload/project-image", {
+      const response = await authenticatedFetch("/api/upload/project-image", {
         method: "POST",
         body: formData,
       });
@@ -552,6 +566,14 @@ export default function BlogForm({
                       />
                     </SelectTrigger>
                     <SelectContent>
+                      {localFormData.category &&
+                        !["benevolat", "education", "social", "economic"].includes(
+                          localFormData.category,
+                        ) && (
+                          <SelectItem value={localFormData.category}>
+                            {localFormData.category} (valeur existante)
+                          </SelectItem>
+                        )}
                       <SelectItem value="benevolat">
                         {activeLanguage === "fr"
                           ? "Benevolat"
@@ -688,10 +710,10 @@ export default function BlogForm({
                   </label>
                   <div className="mt-2 space-y-4">
                     {/* Current Image Display */}
-                    {(blog?.image || imagePreview) && (
+                    {(localFormData.image || imagePreview) && (
                       <div className="relative inline-block">
                         <img
-                          src={imagePreview || blog.image}
+                          src={imagePreview || localFormData.image}
                           alt="Image du blog"
                           className="w-32 h-32 object-cover rounded-lg border border-gray-300"
                           onError={(e) => {
@@ -739,7 +761,7 @@ export default function BlogForm({
                           ) : (
                             <>
                               📤{" "}
-                              {blog?.image
+                              {localFormData.image
                                 ? "Changer l'image"
                                 : "Télécharger une image"}
                             </>
@@ -748,9 +770,9 @@ export default function BlogForm({
                       </div>
 
                       {/* Image URL Display (for debugging) */}
-                      {blog?.image && (
+                      {localFormData.image && (
                         <div className="flex-1 text-xs text-gray-500 break-all">
-                          URL: {blog.image}
+                          URL: {localFormData.image}
                         </div>
                       )}
                     </div>
@@ -767,14 +789,40 @@ export default function BlogForm({
                   </div>
                 </div>
               </div>
+
+              <label className="mt-6 flex items-start gap-3 text-sm text-gray-700 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={Boolean(localFormData.share_on_social)}
+                  onChange={(event) =>
+                    handleInputChange("share_on_social", event.target.checked)
+                  }
+                  className="mt-1 h-4 w-4 rounded border-gray-300"
+                />
+                <span>
+                  {activeLanguage === "fr"
+                    ? "Partager sur les réseaux sociaux"
+                    : activeLanguage === "en"
+                      ? "Share on social media"
+                      : "المشاركة على وسائل التواصل الاجتماعي"}
+                </span>
+              </label>
             </div>
 
             <div className="flex justify-end space-x-2 pt-6 border-t border-gray-200 dark:border-gray-600">
               <Button type="button" variant="outline" onClick={onCancel}>
                 Cancel
               </Button>
-              <Button type="submit" className="bg-blue-600 hover:bg-blue-700">
-                {blog ? "Update Post" : "Create Post"}
+              <Button
+                type="submit"
+                className="bg-blue-600 hover:bg-blue-700"
+                disabled={isSaving || uploadingImage}
+              >
+                {isSaving
+                  ? "Saving..."
+                  : blog
+                    ? "Update Post"
+                    : "Create Post"}
               </Button>
             </div>
           </form>

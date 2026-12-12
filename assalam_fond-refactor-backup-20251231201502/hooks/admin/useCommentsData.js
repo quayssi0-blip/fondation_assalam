@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
+import { authenticatedFetch } from "@/utils/api";
+import { createClient } from "@/utils/supabase/client";
 
 export function useCommentsData() {
   const [comments, setComments] = useState([]);
@@ -32,21 +34,47 @@ export function useCommentsData() {
     setCommentsLoading(true);
     setCommentsError(null);
     try {
-      const params = new URLSearchParams({
-        page: commentPage.toString(),
-        limit: commentPageSize.toString(),
-        search: commentSearch,
-        status: commentStatusFilter,
-        sortBy: commentSortBy,
-        sortOrder: commentSortOrder,
-      });
+      const response = await authenticatedFetch("/api/admin/blog-comments");
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(
+          payload?.error ||
+            `Failed to fetch blog comments (HTTP ${response.status})`,
+        );
+      }
 
-      const response = await fetch(`/api/comments?${params}`);
-      if (!response.ok) throw new Error("Failed to fetch comments");
-      const data = await response.json();
-
-      setComments(data || []);
-      setCommentTotal(data.length || 0);
+      const blogComments = Array.isArray(payload) ? payload : [];
+      const normalized = blogComments
+        .filter((comment) => {
+          const matchesStatus =
+            commentStatusFilter === "all" ||
+            comment.status === commentStatusFilter;
+          const term = commentSearch.trim().toLowerCase();
+          const matchesSearch =
+            !term ||
+            [
+              comment.author_name,
+              comment.author_email,
+              comment.content,
+              comment.post_title,
+            ].some((value) =>
+              String(value || "")
+                .toLowerCase()
+                .includes(term),
+            );
+          return matchesStatus && matchesSearch;
+        })
+        .sort((a, b) => {
+          const left = a[commentSortBy] ?? a.created_at ?? "";
+          const right = b[commentSortBy] ?? b.created_at ?? "";
+          const order = String(left).localeCompare(String(right), undefined, {
+            numeric: true,
+          });
+          return commentSortOrder === "asc" ? order : -order;
+        });
+      setCommentTotal(normalized.length);
+      const start = (commentPage - 1) * commentPageSize;
+      setComments(normalized.slice(start, start + commentPageSize));
     } catch (error) {
       console.error("Error in fetchComments:", error);
       setCommentsError(error.message);
@@ -109,7 +137,7 @@ export function useCommentsData() {
           : "/api/comments";
         const method = currentComment ? "PUT" : "POST";
 
-        const response = await fetch(url, {
+        const response = await authenticatedFetch(url, {
           method,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(formData),
@@ -136,17 +164,61 @@ export function useCommentsData() {
   );
 
   const handleDeleteComment = useCallback(
-    async (id) => {
+    async (id, source) => {
       if (!confirm("Are you sure you want to delete this comment?")) return;
       try {
-        const response = await fetch(`/api/comments/${id}`, {
-          method: "DELETE",
-        });
+        let url = `/api/comments/${id}`;
+        const headers = {};
+        if (source === "blog_comments") {
+          const {
+            data: { session },
+          } = await createClient().auth.getSession();
+          if (!session?.access_token)
+            throw new Error("Administrator session expired");
+          url = `/api/admin/blog-comments/${id}`;
+          headers.Authorization = `Bearer ${session.access_token}`;
+        }
+        const response = await (source === "blog_comments"
+          ? fetch(url, { method: "DELETE", headers })
+          : authenticatedFetch(url, { method: "DELETE", headers }));
         if (!response.ok) throw new Error("Failed to delete comment");
         toast.success("Comment deleted successfully!");
         fetchComments(); // Refresh the list
       } catch (error) {
         toast.error(`Failed to delete comment: ${error.message}`);
+      }
+    },
+    [fetchComments],
+  );
+
+  const handleBlogModeration = useCallback(
+    async (comment, action) => {
+      const values = {
+        approve: { is_approved: true, is_published: false },
+        publish: { is_approved: true, is_published: true },
+        unpublish: { is_approved: true, is_published: false },
+      };
+      const supabase = createClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.access_token)
+        throw new Error("Administrator session expired");
+      try {
+        const response = await fetch(`/api/admin/blog-comments/${comment.id}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify(values[action]),
+        });
+        if (!response.ok)
+          throw new Error((await response.json()).error || "Moderation failed");
+        toast.success("Blog comment updated");
+        await fetchComments();
+      } catch (error) {
+        toast.error(`Failed to moderate comment: ${error.message}`);
       }
     },
     [fetchComments],
@@ -205,6 +277,7 @@ export function useCommentsData() {
     closeCommentView,
     handleCommentSubmit,
     handleDeleteComment,
+    handleBlogModeration,
 
     // Filter handlers
     handleSearchChange,

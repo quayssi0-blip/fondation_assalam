@@ -4,8 +4,15 @@ import {
   getCommentById,
   updateComment,
 } from "@/controllers/commentsController";
+import { authorizeAdminRequest, MESSAGE_ADMIN_ROLES } from "@/lib/auth";
 
-export async function GET(_request, { params }) {
+export async function GET(request, { params }) {
+  const authorization = await authorizeAdminRequest(
+    request,
+    MESSAGE_ADMIN_ROLES,
+  );
+  if (authorization.response) return authorization.response;
+
   try {
     const { id } = await params;
     const data = await getCommentById(id);
@@ -17,6 +24,12 @@ export async function GET(_request, { params }) {
 }
 
 export async function PUT(request, { params }) {
+  const authorization = await authorizeAdminRequest(
+    request,
+    MESSAGE_ADMIN_ROLES,
+  );
+  if (authorization.response) return authorization.response;
+
   try {
     const { id } = await params;
     const body = await request.json();
@@ -29,6 +42,12 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(_request, { params }) {
+  const authorization = await authorizeAdminRequest(
+    _request,
+    MESSAGE_ADMIN_ROLES,
+  );
+  if (authorization.response) return authorization.response;
+
   try {
     const { id } = await params;
     await deleteComment(id);

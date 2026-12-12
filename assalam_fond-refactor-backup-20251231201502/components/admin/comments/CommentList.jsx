@@ -30,6 +30,7 @@ export default function CommentList({
   onAddNew,
   onEdit,
   onDelete,
+  onModerate,
 }) {
   const [_tableRowsRef, _setTableRowsRef] = useState([]);
 
@@ -87,9 +88,11 @@ export default function CommentList({
           <Button variant="outline" onClick={onRefresh} disabled={loading}>
             {loading ? "Loading..." : "Refresh"}
           </Button>
-          <Button className="bg-blue-600 hover:bg-blue-700" onClick={onAddNew}>
-            Add New Comment
-          </Button>
+          {onAddNew && (
+            <Button className="bg-blue-600 hover:bg-blue-700" onClick={onAddNew}>
+              Add New Comment
+            </Button>
+          )}
         </div>
       </div>
 
@@ -98,7 +101,7 @@ export default function CommentList({
           {comments.length === 0 ? (
             <div className="p-6 text-center">
               <p className="text-slate-500 dark:text-slate-400">
-                No comments found. Click "Add New Comment" to create one.
+                No comments found.
               </p>
             </div>
           ) : (
@@ -109,6 +112,7 @@ export default function CommentList({
                     <tr>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-slate-300 uppercase tracking-wider">
                         <button
+                          type="button"
                           className="flex items-center space-x-1 hover:text-gray-700 dark:hover:text-slate-100"
                           onClick={() => handleSort("author_name")}
                         >
@@ -118,6 +122,7 @@ export default function CommentList({
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-slate-300 uppercase tracking-wider">
                         <button
+                          type="button"
                           className="flex items-center space-x-1 hover:text-gray-700 dark:hover:text-slate-100"
                           onClick={() => handleSort("author_email")}
                         >
@@ -127,6 +132,7 @@ export default function CommentList({
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-slate-300 uppercase tracking-wider">
                         <button
+                          type="button"
                           className="flex items-center space-x-1 hover:text-gray-700 dark:hover:text-slate-100"
                           onClick={() => handleSort("content")}
                         >
@@ -136,6 +142,7 @@ export default function CommentList({
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-slate-300 uppercase tracking-wider">
                         <button
+                          type="button"
                           className="flex items-center space-x-1 hover:text-gray-700 dark:hover:text-slate-100"
                           onClick={() => handleSort("status")}
                         >
@@ -145,6 +152,7 @@ export default function CommentList({
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-slate-300 uppercase tracking-wider">
                         <button
+                          type="button"
                           className="flex items-center space-x-1 hover:text-gray-700 dark:hover:text-slate-100"
                           onClick={() => handleSort("created_at")}
                         >
@@ -174,10 +182,18 @@ export default function CommentList({
                             className="max-w-xs truncate"
                             title={comment.content}
                           >
-                            {comment.content.length > 50
-                              ? `${comment.content.substring(0, 50)}...`
+                            {String(comment.content || "").length > 50
+                              ? `${String(comment.content).substring(0, 50)}...`
                               : comment.content}
                           </div>
+                          {comment.source === "blog_comments" && (
+                            <div className="mt-1 text-xs text-slate-400">
+                              Post: {comment.post_title}
+                              {comment.parent_id
+                                ? ` · Reply to ${comment.parent_name || "comment"}`
+                                : " · Top level"}
+                            </div>
+                          )}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span
@@ -186,7 +202,9 @@ export default function CommentList({
                                 ? "bg-green-100 text-green-800 dark:bg-green-500/10 dark:text-green-400"
                                 : comment.status === "rejected"
                                   ? "bg-red-100 text-red-800 dark:bg-red-500/10 dark:text-red-400"
-                                  : "bg-yellow-100 text-yellow-800 dark:bg-yellow-500/10 dark:text-yellow-400"
+                                  : comment.status === "unpublished"
+                                    ? "bg-blue-100 text-blue-800 dark:bg-blue-500/10 dark:text-blue-400"
+                                    : "bg-yellow-100 text-yellow-800 dark:bg-yellow-500/10 dark:text-yellow-400"
                             }`}
                           >
                             {comment.status}
@@ -197,18 +215,61 @@ export default function CommentList({
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                           <div className="flex space-x-2">
+                            {comment.source === "blog_comments" &&
+                              onModerate && (
+                                <>
+                                  {!comment.is_approved && (
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() =>
+                                        onModerate(comment, "approve")
+                                      }
+                                    >
+                                      Approve
+                                    </Button>
+                                  )}
+                                  {comment.is_approved &&
+                                    !comment.is_published && (
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() =>
+                                          onModerate(comment, "publish")
+                                        }
+                                      >
+                                        Publish
+                                      </Button>
+                                    )}
+                                  {comment.is_published && (
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() =>
+                                        onModerate(comment, "unpublish")
+                                      }
+                                    >
+                                      Unpublish
+                                    </Button>
+                                  )}
+                                </>
+                              )}
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => onEdit(comment)}
                             >
-                              Edit
+                              {comment.source === "blog_comments"
+                                ? "Review"
+                                : "Edit"}
                             </Button>
                             <Button
                               variant="ghost"
                               size="sm"
                               className="text-red-600 hover:text-red-700"
-                              onClick={() => onDelete(comment.id)}
+                              onClick={() =>
+                                onDelete(comment.id, comment.source)
+                              }
                             >
                               Delete
                             </Button>

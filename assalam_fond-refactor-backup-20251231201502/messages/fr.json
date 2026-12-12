@@ -276,10 +276,13 @@
       "description": "De l'éducation à l'autonomisation économique, nous lançons des initiatives visant à construire un avenir durable pour chaque citoyen marocain."
     },
     "filters": {
+      "label": "Filtrer les projets par catégorie",
+      "results": "{count, plural, one {# projet} other {# projets}}",
       "all": "Tous",
       "education": "Éducation",
       "economic": "Autonomisation Économique",
-      "social": "Soins Sociaux"
+      "social": "Soins Sociaux",
+      "empty": "Aucun projet ne correspond encore à cette catégorie."
     },
     "view_more_projects": "Voir Plus de Projets",
     "partners_title": "Nos Partenaires",
@@ -487,12 +490,21 @@
       "phone": "Numéro de Téléphone",
       "message": "Votre Message...",
       "select_project": "Sélectionner un Projet",
+      "selected_project": "Projet sélectionné",
       "project_message": "Comment pouvons-nous collaborer sur ce projet ?",
       "city": "Ville",
       "skills": "Compétences/Expertise (ex: Éducation, Médical, Photographie...)",
       "send": "Envoyer",
       "send_request": "Envoyer la Demande",
-      "join_us": "Rejoignez-nous"
+      "join_us": "Rejoignez-nous",
+      "success": "Message envoyé avec succès.",
+      "project_success": "Demande de projet envoyée avec succès.",
+      "volunteer_success": "Candidature bénévole envoyée avec succès.",
+      "send_error": "Votre message n'a pas pu être envoyé. Réessayez.",
+      "validation_required": "Renseignez votre nom, votre e-mail et votre message.",
+      "validation_email": "Saisissez une adresse e-mail valide.",
+      "validation_project": "Sélectionnez un projet avant d'envoyer votre demande.",
+      "validation_volunteer": "Indiquez votre ville et vos compétences."
     },
     "tabs": {
       "general": "Général",
@@ -520,6 +532,11 @@
     "comment_placeholder": "Partagez vos pensées sur ce sujet...",
     "reply_placeholder": "Écrivez votre réponse...",
     "submit": "Publier le commentaire",
+    "submitting": "Envoi…",
+    "validation_required": "Saisissez votre nom, votre e-mail et votre commentaire.",
+    "validation_email": "Saisissez une adresse e-mail valide.",
+    "pending_confirmation": "Merci. Votre commentaire apparaîtra après modération.",
+    "approved_confirmation": "Votre commentaire a été publié.",
     "reply": "Répondre",
     "cancel": "Annuler",
     "load_more": "Charger plus",

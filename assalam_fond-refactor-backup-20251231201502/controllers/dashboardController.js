@@ -1,6 +1,6 @@
-import { createClient } from "@/utils/supabase/client";
+import { createAdminClient } from "@/utils/supabase/admin";
 
-const getSupabase = () => createClient();
+const getSupabase = () => createAdminClient();
 
 export const getDashboardMetrics = async () => {
   try {
@@ -9,6 +9,7 @@ export const getDashboardMetrics = async () => {
       projectsResult,
       blogPostsResult,
       commentsResult,
+      blogCommentsResult,
       messagesResult,
       adminsResult,
       projectImagesResult,
@@ -23,6 +24,9 @@ export const getDashboardMetrics = async () => {
         .from("comments")
         .select("*", { count: "exact", head: true }),
       getSupabase()
+        .from("blog_comments")
+        .select("*", { count: "exact", head: true }),
+      getSupabase()
         .from("messages")
         .select("*", { count: "exact", head: true }),
       getSupabase().from("admins").select("*", { count: "exact", head: true }),
@@ -35,75 +39,76 @@ export const getDashboardMetrics = async () => {
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-    const [recentProjects, recentBlogPosts, recentComments, recentMessages] =
+    const [
+      recentProjects,
+      recentBlogPosts,
+      recentComments,
+      recentBlogComments,
+      recentMessages,
+    ] = await Promise.all([
+      getSupabase()
+        .from("projects")
+        .select("id, title, created_at, updated_at")
+        .gte("created_at", sevenDaysAgo.toISOString())
+        .order("created_at", { ascending: false })
+        .limit(5),
+      getSupabase()
+        .from("blog_posts")
+        .select("id, title, created_at, updated_at")
+        .gte("created_at", sevenDaysAgo.toISOString())
+        .order("created_at", { ascending: false })
+        .limit(5),
+      getSupabase()
+        .from("comments")
+        .select("id, name, created_at")
+        .gte("created_at", sevenDaysAgo.toISOString())
+        .order("created_at", { ascending: false })
+        .limit(5),
+      getSupabase()
+        .from("blog_comments")
+        .select("id, name, created_at")
+        .gte("created_at", sevenDaysAgo.toISOString())
+        .order("created_at", { ascending: false })
+        .limit(5),
+      getSupabase()
+        .from("messages")
+        .select("id, name, email, created_at")
+        .gte("created_at", sevenDaysAgo.toISOString())
+        .order("created_at", { ascending: false })
+        .limit(5),
+    ]);
+
+    // Fetch each table's last-week activity once instead of issuing 35 daily
+    // count queries in series. The returned rows are small and bounded by 7 days.
+    const [weekProjects, weekBlogPosts, weekComments, weekBlogComments, weekMessages] =
       await Promise.all([
-        getSupabase()
-          .from("projects")
-          .select("id, title, created_at, updated_at")
-          .gte("created_at", sevenDaysAgo.toISOString())
-          .order("created_at", { ascending: false })
-          .limit(5),
-        getSupabase()
-          .from("blog_posts")
-          .select("id, title, created_at, updated_at")
-          .gte("created_at", sevenDaysAgo.toISOString())
-          .order("created_at", { ascending: false })
-          .limit(5),
-        getSupabase()
-          .from("comments")
-          .select("id, author_name, created_at, blog_post_id")
-          .gte("created_at", sevenDaysAgo.toISOString())
-          .order("created_at", { ascending: false })
-          .limit(5),
-        getSupabase()
-          .from("messages")
-          .select("id, name, email, created_at")
-          .gte("created_at", sevenDaysAgo.toISOString())
-          .order("created_at", { ascending: false })
-          .limit(5),
+        getSupabase().from("projects").select("created_at").gte("created_at", sevenDaysAgo.toISOString()),
+        getSupabase().from("blog_posts").select("created_at").gte("created_at", sevenDaysAgo.toISOString()),
+        getSupabase().from("comments").select("created_at").gte("created_at", sevenDaysAgo.toISOString()),
+        getSupabase().from("blog_comments").select("created_at").gte("created_at", sevenDaysAgo.toISOString()),
+        getSupabase().from("messages").select("created_at").gte("created_at", sevenDaysAgo.toISOString()),
       ]);
 
-    // Calculate daily activity for the last 7 days
+    const dayCounts = new Map();
+    const addRows = (rows, key) => {
+      for (const row of rows || []) {
+        const day = new Date(row.created_at).toISOString().split("T")[0];
+        const counts = dayCounts.get(day) || { projects: 0, blogPosts: 0, comments: 0, messages: 0 };
+        counts[key]++;
+        dayCounts.set(day, counts);
+      }
+    };
+    addRows(weekProjects.data, "projects");
+    addRows(weekBlogPosts.data, "blogPosts");
+    addRows(weekComments.data, "comments");
+    addRows(weekBlogComments.data, "comments");
+    addRows(weekMessages.data, "messages");
     const dailyActivity = [];
     for (let i = 6; i >= 0; i--) {
       const date = new Date();
       date.setDate(date.getDate() - i);
-      const startOfDay = new Date(date);
-      startOfDay.setHours(0, 0, 0, 0);
-      const endOfDay = new Date(date);
-      endOfDay.setHours(23, 59, 59, 999);
-
-      const [dayProjects, dayBlogPosts, dayComments, dayMessages] =
-        await Promise.all([
-          getSupabase()
-            .from("projects")
-            .select("*", { count: "exact", head: true })
-            .gte("created_at", startOfDay.toISOString())
-            .lte("created_at", endOfDay.toISOString()),
-          getSupabase()
-            .from("blog_posts")
-            .select("*", { count: "exact", head: true })
-            .gte("created_at", startOfDay.toISOString())
-            .lte("created_at", endOfDay.toISOString()),
-          getSupabase()
-            .from("comments")
-            .select("*", { count: "exact", head: true })
-            .gte("created_at", startOfDay.toISOString())
-            .lte("created_at", endOfDay.toISOString()),
-          getSupabase()
-            .from("messages")
-            .select("*", { count: "exact", head: true })
-            .gte("created_at", startOfDay.toISOString())
-            .lte("created_at", endOfDay.toISOString()),
-        ]);
-
-      dailyActivity.push({
-        date: date.toISOString().split("T")[0],
-        projects: dayProjects.count || 0,
-        blogPosts: dayBlogPosts.count || 0,
-        comments: dayComments.count || 0,
-        messages: dayMessages.count || 0,
-      });
+      const day = date.toISOString().split("T")[0];
+      dailyActivity.push({ date: day, ...(dayCounts.get(day) || { projects: 0, blogPosts: 0, comments: 0, messages: 0 }) });
     }
 
     // Prepare recent activities for display
@@ -112,6 +117,7 @@ export const getDashboardMetrics = async () => {
       activity: `New project created: ${project.title}`,
       user: "Admin",
       time: formatTimeAgo(project.created_at),
+      createdAt: project.created_at,
       status: "Success",
       type: "project",
     }));
@@ -121,15 +127,20 @@ export const getDashboardMetrics = async () => {
       activity: `Blog post published: ${post.title}`,
       user: "Admin",
       time: formatTimeAgo(post.created_at),
+      createdAt: post.created_at,
       status: "Success",
       type: "blog",
     }));
 
-    const commentActivities = (recentComments.data || []).map((comment) => ({
+    const commentActivities = [
+      ...(recentComments.data || []),
+      ...(recentBlogComments.data || []),
+    ].map((comment) => ({
       id: comment.id,
-      activity: `New comment from ${comment.author_name}`,
-      user: comment.author_name,
+      activity: `New comment from ${comment.name}`,
+      user: comment.name,
       time: formatTimeAgo(comment.created_at),
+      createdAt: comment.created_at,
       status: "Review",
       type: "comment",
     }));
@@ -139,6 +150,7 @@ export const getDashboardMetrics = async () => {
       activity: `Contact message from ${message.name}`,
       user: message.name,
       time: formatTimeAgo(message.created_at),
+      createdAt: message.created_at,
       status: "Pending",
       type: "message",
     }));
@@ -149,14 +161,16 @@ export const getDashboardMetrics = async () => {
       ...commentActivities,
       ...messageActivities,
     ]
-      .sort((a, b) => new Date(b.time) - new Date(a.time))
-      .slice(0, 10);
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, 10)
+      .map(({ createdAt: _createdAt, ...activity }) => activity);
 
     return {
       counts: {
         totalProjects: projectsResult.count || 0,
         totalBlogPosts: blogPostsResult.count || 0,
-        totalComments: commentsResult.count || 0,
+        totalComments:
+          (commentsResult.count || 0) + (blogCommentsResult.count || 0),
         totalMessages: messagesResult.count || 0,
         totalAdmins: adminsResult.count || 0,
         totalProjectImages: projectImagesResult.count || 0,
@@ -168,11 +182,14 @@ export const getDashboardMetrics = async () => {
           (projectsResult.count || 0) +
           (blogPostsResult.count || 0) +
           (commentsResult.count || 0) +
+          (blogCommentsResult.count || 0) +
           (messagesResult.count || 0),
         activeContent:
           (projectsResult.count || 0) + (blogPostsResult.count || 0),
         userInteractions:
-          (commentsResult.count || 0) + (messagesResult.count || 0),
+          (commentsResult.count || 0) +
+          (blogCommentsResult.count || 0) +
+          (messagesResult.count || 0),
       },
     };
   } catch (error) {

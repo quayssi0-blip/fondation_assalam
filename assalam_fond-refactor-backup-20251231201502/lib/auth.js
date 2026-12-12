@@ -1,5 +1,32 @@
 import { NextResponse } from "next/server";
+import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/client";
+
+export const CONTENT_ADMIN_ROLES = ["super_admin", "content_manager", "admin"];
+export const MESSAGE_ADMIN_ROLES = ["super_admin", "messages_manager", "admin"];
+export const COMMENT_ADMIN_ROLES = [
+  ...new Set([...CONTENT_ADMIN_ROLES, ...MESSAGE_ADMIN_ROLES]),
+];
+export const DASHBOARD_ADMIN_ROLES = [
+  "super_admin",
+  "content_manager",
+  "messages_manager",
+  "admin",
+];
+const VALID_ADMIN_ROLES = new Set(DASHBOARD_ADMIN_ROLES);
+
+export async function authorizeAdminRequest(request, requiredRole = "admin") {
+  const auth = await requireAdminAuth(request, requiredRole);
+  if (auth.error) {
+    return {
+      response: NextResponse.json(
+        { success: false, error: auth.error },
+        { status: auth.status },
+      ),
+    };
+  }
+  return { user: auth.user };
+}
 
 /**
  * Middleware function to require admin authentication for API routes
@@ -41,11 +68,11 @@ export async function requireAdminAuth(request, requiredRole = "admin") {
     }
 
     // Verify user is an admin in the database
-    const { data: adminData, error: adminError } = await createClient()
+    const { data: adminData, error: adminError } = await createAdminClient()
       .from("admins")
       .select("id, name, email, role")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
     if (adminError || !adminData) {
       console.error("Admin verification failed:", adminError);
@@ -55,10 +82,21 @@ export async function requireAdminAuth(request, requiredRole = "admin") {
       };
     }
 
-    // Check role requirements
-    if (requiredRole === "super_admin" && adminData.role !== "super_admin") {
+    if (!VALID_ADMIN_ROLES.has(adminData.role)) {
+      return { error: "Administrator role is invalid", status: 403 };
+    }
+
+    const allowedRoles = Array.isArray(requiredRole)
+      ? requiredRole
+      : requiredRole === "super_admin"
+        ? ["super_admin"]
+        : null;
+    if (allowedRoles && !allowedRoles.includes(adminData.role)) {
       return {
-        error: "Super admin access required",
+        error:
+          requiredRole === "super_admin"
+            ? "Super admin access required"
+            : "Insufficient administrator role",
         status: 403,
       };
     }

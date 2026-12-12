@@ -129,11 +129,36 @@ export default function BlogPostPage({ params, post: serverPost }) {
 
   const copyToClipboard = async () => {
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = shareUrl;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        document.execCommand("copy");
+        field.remove();
+      }
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error("Failed to copy: ", err);
+    }
+  };
+
+  const sharePost = async () => {
+    if (!navigator.share) return copyToClipboard();
+    try {
+      await navigator.share({
+        title: fullPost.title,
+        text: fullPost.excerpt,
+        url: shareUrl,
+      });
+    } catch (error) {
+      if (error.name !== "AbortError") await copyToClipboard();
     }
   };
 
@@ -168,7 +193,7 @@ export default function BlogPostPage({ params, post: serverPost }) {
       <SharedHero
         title={fullPost.title}
         description={fullPost.excerpt}
-        image={fullPost.image}
+        allProjectImages={[{ image_url: fullPost.image }]}
         showScrollButton={false}
       />
 
@@ -253,6 +278,16 @@ export default function BlogPostPage({ params, post: serverPost }) {
                     {t("sidebar.share_in_media")}
                   </h4>
                 </div>
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={sharePost}
+                  aria-label={t("sidebar.share_in_media")}
+                  className="mb-3 w-full rounded-full bg-blue-600 hover:bg-blue-700"
+                >
+                  <Share2 size={14} className="mr-2" />
+                  {t("sidebar.share_in_media")}
+                </Button>
                 <div className="grid grid-cols-2 gap-2 mb-3">
                   <Button
                     variant="outline"
@@ -263,6 +298,7 @@ export default function BlogPostPage({ params, post: serverPost }) {
                         "_blank",
                       )
                     }
+                    aria-label="Share on Facebook"
                     className="rounded-full"
                   >
                     <Facebook size={14} className="mr-1" />
@@ -277,6 +313,7 @@ export default function BlogPostPage({ params, post: serverPost }) {
                         "_blank",
                       )
                     }
+                    aria-label="Share on X"
                     className="rounded-full"
                   >
                     <Twitter size={14} className="mr-1" />
@@ -291,6 +328,7 @@ export default function BlogPostPage({ params, post: serverPost }) {
                         "_blank",
                       )
                     }
+                    aria-label="Share on WhatsApp"
                     className="rounded-full"
                   >
                     <MessageCircle size={14} className="mr-1" />
@@ -305,6 +343,7 @@ export default function BlogPostPage({ params, post: serverPost }) {
                         "_blank",
                       )
                     }
+                    aria-label="Share on LinkedIn"
                     className="rounded-full"
                   >
                     <Linkedin size={14} className="mr-1" />
@@ -319,6 +358,7 @@ export default function BlogPostPage({ params, post: serverPost }) {
                         "_blank",
                       )
                     }
+                    aria-label="Share on Telegram"
                     className="rounded-full"
                   >
                     <Send size={14} className="mr-1" />
@@ -333,6 +373,7 @@ export default function BlogPostPage({ params, post: serverPost }) {
                         "_blank",
                       )
                     }
+                    aria-label="Share by email"
                     className="rounded-full"
                   >
                     <Mail size={14} className="mr-1" />
@@ -344,6 +385,9 @@ export default function BlogPostPage({ params, post: serverPost }) {
                   size="sm"
                   onClick={copyToClipboard}
                   className={`w-full rounded-full transition-colors ${copied ? "bg-green-50 border-green-200 text-green-700" : ""}`}
+                  aria-label={
+                    copied ? t("sidebar.link_copied") : t("sidebar.copy_link")
+                  }
                 >
                   {copied ? (
                     <>

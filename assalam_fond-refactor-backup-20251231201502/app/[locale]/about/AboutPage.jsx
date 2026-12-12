@@ -37,7 +37,7 @@ export default function AboutPage() {
 
   const partners = [
     {
-      img: getSupabaseStoragePublicUrl("assalam", "partners/markaz_himaya.png"),
+      img: getSupabaseStoragePublicUrl("assalam", "partners/markaz_himaya.webp"),
       names: {
         fr: "Centre Himaya",
         en: "Himaya Center",
@@ -45,7 +45,7 @@ export default function AboutPage() {
       },
     },
     {
-      img: getSupabaseStoragePublicUrl("assalam", "partners/mobadara.jpeg"),
+      img: getSupabaseStoragePublicUrl("assalam", "partners/mobadara.webp"),
       names: {
         fr: "Initiative Nationale pour le Développement Humain",
         en: "National Initiative for Human Development",
@@ -53,7 +53,7 @@ export default function AboutPage() {
       },
     },
     {
-      img: getSupabaseStoragePublicUrl("assalam", "partners/niyabat_anfa.jpg"),
+      img: getSupabaseStoragePublicUrl("assalam", "partners/niyabat_anfa.webp"),
       names: {
         fr: "Direction Provinciale du Ministère de l’Éducation Nationale – Casablanca-Anfa",
         en: "Provincial Directorate of the Ministry of National Education – Casablanca-Anfa",

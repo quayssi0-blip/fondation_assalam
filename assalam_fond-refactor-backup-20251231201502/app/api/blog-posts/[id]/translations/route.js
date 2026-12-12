@@ -3,9 +3,16 @@ import {
   getBlogPostWithTranslations,
   saveBlogTranslations,
 } from "@/controllers/blogPostsController";
-import { createAdminClient } from "@/utils/supabase/client";
+import { authorizeAdminRequest, CONTENT_ADMIN_ROLES } from "@/lib/auth";
+import { createAdminClient } from "@/utils/supabase/admin";
 
-export async function GET(_request, { params }) {
+export async function GET(request, { params }) {
+  const authorization = await authorizeAdminRequest(
+    request,
+    CONTENT_ADMIN_ROLES,
+  );
+  if (authorization.response) return authorization.response;
+
   try {
     const { id } = await params;
     const data = await getBlogPostWithTranslations(id);
@@ -18,9 +25,48 @@ export async function GET(_request, { params }) {
 }
 
 export async function PUT(request, { params }) {
+  const authorization = await authorizeAdminRequest(
+    request,
+    CONTENT_ADMIN_ROLES,
+  );
+  if (authorization.response) return authorization.response;
+
   try {
     const { id } = await params;
     const body = await request.json();
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: "Invalid translation payload" },
+        { status: 400 },
+      );
+    }
+    for (const field of ["title", "excerpt", "content", "contentBlocks"]) {
+      if (body[field] !== undefined && (!body[field] || typeof body[field] !== "object")) {
+        return NextResponse.json(
+          { error: `${field} must contain language values` },
+          { status: 400 },
+        );
+      }
+    }
+    for (const lang of ["en", "ar"]) {
+      for (const field of ["title", "excerpt", "content"]) {
+        const value = body[field]?.[lang];
+        if (value !== undefined && typeof value !== "string") {
+          return NextResponse.json(
+            { error: `${field}.${lang} must be text` },
+            { status: 400 },
+          );
+        }
+      }
+      const blocks = body.contentBlocks?.[lang];
+      if (blocks !== undefined && !Array.isArray(blocks)) {
+        return NextResponse.json(
+          { error: `contentBlocks.${lang} must be an array` },
+          { status: 400 },
+        );
+      }
+    }
 
     // Validate that blog post exists
     const { data: blogPost, error: blogError } = await createAdminClient()

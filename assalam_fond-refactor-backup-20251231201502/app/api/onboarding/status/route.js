@@ -1,87 +1,87 @@
 import { NextResponse } from "next/server";
+import { authorizeAdminRequest } from "@/lib/auth";
+import { createAdminClient } from "@/utils/supabase/admin";
 
-// Mock admin data for development (no authentication required)
-const mockAdmin = {
-  id: "demo-admin-123",
-  name: "Demo Admin",
-  email: "admin@demo.com",
-};
+export async function GET(request) {
+  const authorization = await authorizeAdminRequest(request);
+  if (authorization.response) return authorization.response;
 
-// Default onboarding status
-const getDefaultOnboardingStatus = () => ({
-  completed: false,
-  step: 0,
-  data: {},
-  admin: mockAdmin,
-});
-
-// Helper function to get onboarding data from localStorage (server-side simulation)
-const getStoredOnboardingData = () => {
-  // In a real app, this would come from a database
-  // For demo purposes, we'll return default data
-  return getDefaultOnboardingStatus();
-};
-
-// Helper function to store onboarding data (server-side simulation)
-const storeOnboardingData = (_data) => {
-  // In a real app, this would save to a database
-  // For demo purposes, we'll just return success
-  return true;
-};
-
-export async function GET(_request) {
   try {
-    // Return mock onboarding status (no authentication required)
-    const onboardingData = getStoredOnboardingData();
+    const { data, error } = await createAdminClient()
+      .from("admins")
+      .select("id, name, email, onboarding_completed, onboarding_step, onboarding_data")
+      .eq("id", authorization.user.id)
+      .single();
+    if (error) throw error;
 
     return NextResponse.json({
       success: true,
-      onboarding: onboardingData,
+      onboarding: {
+        completed: Boolean(data.onboarding_completed),
+        step: Number(data.onboarding_step) || 0,
+        data: data.onboarding_data || {},
+        admin: { id: data.id, name: data.name, email: data.email },
+      },
     });
   } catch (error) {
     console.error("Error fetching onboarding status:", error);
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Failed to load onboarding status" },
       { status: 500 },
     );
   }
 }
 
 export async function POST(request) {
+  const authorization = await authorizeAdminRequest(request);
+  if (authorization.response) return authorization.response;
+
   try {
     const body = await request.json();
-    const { completed, step, data } = body;
+    const updates = {};
 
-    // Get current onboarding data
-    const currentData = getStoredOnboardingData();
-
-    // Update with new data
-    const updatedData = {
-      ...currentData,
-      ...(completed !== undefined && { completed }),
-      ...(step !== undefined && { step }),
-      ...(data !== undefined && { data: { ...currentData.data, ...data } }),
-    };
-
-    // Store updated data (mock implementation)
-    const success = storeOnboardingData(updatedData);
-
-    if (!success) {
-      return NextResponse.json(
-        { error: "Failed to update onboarding status" },
-        { status: 500 },
-      );
+    if (typeof body.completed === "boolean") {
+      updates.onboarding_completed = body.completed;
     }
+    if (body.step !== undefined) {
+      const step = Number(body.step);
+      if (!Number.isFinite(step) || step < 0 || step > 100) {
+        return NextResponse.json({ error: "Invalid onboarding step" }, { status: 400 });
+      }
+      updates.onboarding_step = Math.round(step);
+    }
+    if (body.data !== undefined) {
+      if (!body.data || typeof body.data !== "object" || Array.isArray(body.data)) {
+        return NextResponse.json({ error: "Invalid onboarding data" }, { status: 400 });
+      }
+      updates.onboarding_data = body.data;
+    }
+
+    if (!Object.keys(updates).length) {
+      return NextResponse.json({ error: "No onboarding changes provided" }, { status: 400 });
+    }
+
+    const { data, error } = await createAdminClient()
+      .from("admins")
+      .update(updates)
+      .eq("id", authorization.user.id)
+      .select("id, name, email, onboarding_completed, onboarding_step, onboarding_data")
+      .single();
+    if (error) throw error;
 
     return NextResponse.json({
       success: true,
-      message: "Onboarding status updated successfully",
-      onboarding: updatedData,
+      onboarding: {
+        completed: Boolean(data.onboarding_completed),
+        step: Number(data.onboarding_step) || 0,
+        data: data.onboarding_data || {},
+        admin: { id: data.id, name: data.name, email: data.email },
+      },
     });
   } catch (error) {
     console.error("Error updating onboarding status:", error);
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Failed to save onboarding status" },
       { status: 500 },
     );
   }

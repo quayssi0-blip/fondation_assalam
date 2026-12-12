@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAnalyticsCategories } from "@/controllers/analyticsController";
+import { authorizeAdminRequest, DASHBOARD_ADMIN_ROLES } from "@/lib/auth";
 
 // Standardized error response format
 const errorResponse = (message, status = 400, details = null) => {
@@ -27,6 +28,11 @@ const successResponse = (data, status = 200) => {
 };
 
 export async function GET(request) {
+  const authorization = await authorizeAdminRequest(
+    request,
+    DASHBOARD_ADMIN_ROLES,
+  );
+  if (authorization.response) return authorization.response;
   try {
     const { searchParams } = new URL(request.url);
     const period = searchParams.get("period") || "30d";

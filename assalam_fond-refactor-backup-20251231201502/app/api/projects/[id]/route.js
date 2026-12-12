@@ -3,9 +3,11 @@ import {
   updateProject,
   validateProjectData,
 } from "@/controllers/projectsController";
-import { createClient } from "@/utils/supabase/client";
+import { authorizeAdminRequest, CONTENT_ADMIN_ROLES } from "@/lib/auth";
+import { createAdminClient } from "@/utils/supabase/admin";
+import { normalizeProjectStatus } from "@/utils/projectUtils";
 
-const getSupabase = () => createClient();
+const getSupabase = () => createAdminClient();
 
 // Standardized error response format
 const errorResponse = (message, status = 400, details = null) => {
@@ -32,7 +34,13 @@ const successResponse = (data, status = 200) => {
   );
 };
 
-export async function GET(_request, { params }) {
+export async function GET(request, { params }) {
+  const authorization = await authorizeAdminRequest(
+    request,
+    CONTENT_ADMIN_ROLES,
+  );
+  if (authorization.response) return authorization.response;
+
   try {
     // Await params Promise (Next.js 13+ requirement)
     const { id } = await params;
@@ -52,7 +60,10 @@ export async function GET(_request, { params }) {
       return errorResponse("Project not found", 404);
     }
 
-    return NextResponse.json({ success: true, data });
+    return NextResponse.json({
+      success: true,
+      data: { ...data, status: normalizeProjectStatus(data.status) },
+    });
   } catch (error) {
     console.error("Server error:", error);
     return errorResponse("Internal server error", 500);
@@ -60,6 +71,12 @@ export async function GET(_request, { params }) {
 }
 
 export async function PUT(request, { params }) {
+  const authorization = await authorizeAdminRequest(
+    request,
+    CONTENT_ADMIN_ROLES,
+  );
+  if (authorization.response) return authorization.response;
+
   try {
     // Await params Promise (Next.js 13+ requirement)
     const { id } = await params;
@@ -120,6 +137,12 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(_request, { params }) {
+  const authorization = await authorizeAdminRequest(
+    _request,
+    CONTENT_ADMIN_ROLES,
+  );
+  if (authorization.response) return authorization.response;
+
   try {
     // Await params Promise (Next.js 13+ requirement)
     const { id } = await params;
@@ -128,14 +151,90 @@ export async function DELETE(_request, { params }) {
       return errorResponse("Project ID is required", 400);
     }
 
-    const { error } = await getSupabase()
+    const supabase = getSupabase();
+    const { data: projectToDelete, error: projectLookupError } = await supabase
+      .from("projects")
+      .select("id, image")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (projectLookupError) {
+      console.error(
+        "Failed to load project before deletion:",
+        projectLookupError,
+      );
+      return errorResponse("Failed to delete project", 500);
+    }
+
+    if (!projectToDelete) {
+      return errorResponse("Project not found", 404);
+    }
+
+    const { data: images, error: imagesError } = await supabase
+      .from("project_images")
+      .select("image_url")
+      .eq("project_id", id);
+
+    if (imagesError) {
+      console.error(
+        "Failed to load project images before deletion:",
+        imagesError,
+      );
+      return errorResponse("Failed to delete project", 500);
+    }
+
+    const { data: deletedProject, error } = await supabase
       .from("projects")
       .delete()
-      .eq("id", id);
+      .eq("id", id)
+      .select("id");
 
     if (error) {
       console.error("Supabase error:", error);
       return errorResponse("Failed to delete project", 500);
+    }
+
+    if (!deletedProject?.length) {
+      return errorResponse("Project not found", 404);
+    }
+
+    // The foreign key cascades project_images rows, but Supabase Storage
+    // objects need explicit cleanup.
+    const imageUrls = [
+      projectToDelete.image,
+      ...(images || []).map((image) => image.image_url),
+    ];
+    for (const imageUrl of imageUrls) {
+      try {
+        const publicMarker = "/storage/v1/object/public/";
+        const markerIndex = imageUrl?.indexOf(publicMarker) ?? -1;
+        if (markerIndex < 0) continue;
+
+        const bucketAndPath = imageUrl.slice(markerIndex + publicMarker.length);
+        const separatorIndex = bucketAndPath.indexOf("/");
+        if (separatorIndex < 1) continue;
+
+        const bucket = decodeURIComponent(
+          bucketAndPath.slice(0, separatorIndex),
+        );
+        const path = decodeURIComponent(
+          bucketAndPath.slice(separatorIndex + 1),
+        );
+        const { error: storageError } = await supabase.storage
+          .from(bucket)
+          .remove([path]);
+        if (storageError) {
+          console.warn(
+            "Failed to remove project image from storage:",
+            storageError,
+          );
+        }
+      } catch (storageError) {
+        console.warn(
+          "Failed to parse project image URL for cleanup:",
+          storageError,
+        );
+      }
     }
 
     return NextResponse.json({

@@ -1,7 +1,5 @@
 "use client";
 
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   Facebook,
   Instagram,
@@ -11,13 +9,11 @@ import {
   Twitter,
   Youtube,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
 import Container from "@/components/Container/Container";
 import { getLocalizedLogoUrl } from "@/utils/siteLogo";
-
-gsap.registerPlugin(ScrollTrigger);
 
 export default function Footer() {
   const t = useTranslations("Home");
@@ -25,31 +21,6 @@ export default function Footer() {
   const tContact = useTranslations("Contact");
   const locale = useLocale();
   const logoUrl = getLocalizedLogoUrl(locale);
-  const footerRef = useRef();
-
-  useEffect(() => {
-    const links = gsap.utils.toArray(".footer-link");
-    gsap.set(links, { y: 20, opacity: 0 });
-
-    ScrollTrigger.create({
-      trigger: footerRef.current,
-      start: "top 90%",
-      onEnter: () => {
-        gsap.to(links, {
-          y: 0,
-          opacity: 1,
-          duration: 0.6,
-          stagger: 0.1,
-          ease: "power3.out",
-        });
-      },
-      once: true,
-    });
-
-    return () => {
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
-    };
-  }, []);
 
   const footerLinks = [
     { name: tNav("navbar.home"), href: "/" },
@@ -67,17 +38,21 @@ export default function Footer() {
   ];
 
   return (
-    <footer
-      ref={footerRef}
-      className="bg-white border-t border-slate-200 py-12"
-    >
+    <footer className="bg-white border-t border-slate-200 py-12">
       <Container>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Logo & Description */}
           <div className="md:col-span-2">
             <Link href="/" className="flex items-center gap-2 mb-4">
               {logoUrl ? (
-                <img src={logoUrl} alt="Assalam" className="h-14 mb-4" />
+                <Image
+                  src={logoUrl}
+                  alt="Assalam"
+                  width={168}
+                  height={56}
+                  unoptimized
+                  className="mb-4 h-14 w-auto object-contain"
+                />
               ) : (
                 <span className="text-2xl font-black text-blue-600 tracking-tighter">
                   ASSALAM
@@ -99,7 +74,7 @@ export default function Footer() {
                 <li key={link.name}>
                   <Link
                     href={link.href}
-                    className="footer-link text-slate-600 hover:text-blue-600 text-sm transition-colors"
+                    className="text-slate-600 hover:text-blue-600 focus-visible:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 rounded-sm text-sm transition-colors"
                   >
                     {link.name}
                   </Link>

@@ -1,115 +1,95 @@
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+"use client";
+
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
-gsap.registerPlugin(ScrollTrigger);
-
 export default function AboutTimeline() {
   const t = useTranslations("About.timeline");
-  const timelineRef = useRef();
-  const lineRef = useRef();
+  const timelineRef = useRef(null);
 
   useEffect(() => {
-    const line = lineRef.current;
-    const events = gsap.utils.toArray(".timeline-event");
+    const items = timelineRef.current?.querySelectorAll("[data-timeline-item]");
+    if (!items?.length) return;
 
-    gsap.set(line, { scaleY: 0, transformOrigin: "top" });
-
-    // Pin the timeline section for better scroll experience
-    ScrollTrigger.create({
-      trigger: timelineRef.current,
-      start: "top top",
-      end: "bottom bottom",
-      pin: false, // Set to true if you want to pin, but for now keep dynamic
-      scrub: true,
-      onUpdate: (self) => {
-        gsap.to(line, {
-          scaleY: self.progress,
-          duration: 0.1,
-          ease: "none",
-        });
-      },
-    });
-
-    events.forEach((event, index) => {
-      ScrollTrigger.create({
-        trigger: event,
-        start: "top 80%",
-        end: "bottom 20%",
-        scrub: true,
-        onEnter: () => {
-          gsap.fromTo(
-            event,
-            { opacity: 0, x: index % 2 === 0 ? -50 : 50 },
-            { opacity: 1, x: 0, duration: 0.8, ease: "power3.out" },
-          );
-        },
-        onLeaveBack: () => {
-          gsap.to(event, {
-            opacity: 0,
-            x: index % 2 === 0 ? -50 : 50,
-            duration: 0.5,
-          });
-        },
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reducedMotion || !("IntersectionObserver" in window)) {
+      items.forEach((item) => {
+        item.classList.add("is-visible");
       });
-    });
+      return;
+    }
 
-    return () => {
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
-    };
+    const observer = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        }),
+      { threshold: 0.15, rootMargin: "0px 0px -40px 0px" },
+    );
+    items.forEach((item) => {
+      observer.observe(item);
+    });
+    return () => observer.disconnect();
   }, []);
 
   return (
-    <section ref={timelineRef} className="py-24 bg-slate-50">
+    <section
+      className="bg-slate-50 py-16 md:py-20"
+      aria-labelledby="about-timeline-title"
+    >
       <div className="container mx-auto px-4">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl font-black text-slate-900 mb-4">
+        <header className="mx-auto mb-12 max-w-2xl text-center md:mb-14">
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-blue-700">
+            Assalam Foundation
+          </p>
+          <h2
+            id="about-timeline-title"
+            className="mb-3 text-3xl font-black text-slate-900 md:text-4xl"
+          >
             {t("title")}
           </h2>
-          <p className="text-lg text-slate-600">{t("subtitle")}</p>
-        </div>
+          <p className="text-base text-slate-600 md:text-lg">{t("subtitle")}</p>
+        </header>
 
-        <div className="relative max-w-4xl mx-auto">
-          {/* Timeline Line */}
-          <div className="absolute left-1/2 transform -translate-x-1/2 w-0.5 bg-slate-300 h-full">
-            <div ref={lineRef} className="w-full bg-blue-600 origin-top"></div>
-          </div>
-
-          {/* Timeline Events */}
-          <div className="space-y-16">
-            {t.raw("events").map((event, index) => {
-              const isLeft = index % 2 === 0;
-
-              return (
-                <div
-                  key={index}
-                  className={`timeline-event flex items-center ${isLeft ? "flex-row" : "flex-row-reverse"} relative`}
-                >
-                  <div
-                    className={`w-1/2 ${isLeft ? "pr-8 text-right" : "pl-8 text-left"}`}
-                  >
-                    <div className="bg-white rounded-[2rem] p-6 shadow-lg">
-                      <span className="text-sm font-bold text-blue-600 mb-2 block">
-                        {event.year}
-                      </span>
-                      <h3 className="text-xl font-black text-slate-900 mb-2">
-                        {event.title}
-                      </h3>
-                      <p className="text-slate-600">{event.description}</p>
-                    </div>
-                  </div>
-
-                  {/* Timeline Dot */}
-                  <div className="absolute left-1/2 transform -translate-x-1/2 w-4 h-4 bg-blue-600 rounded-full border-4 border-white shadow-lg z-10"></div>
-
-                  <div className="w-1/2"></div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <ol
+          ref={timelineRef}
+          className="relative mx-auto max-w-4xl space-y-5 before:absolute before:bottom-5 before:left-5 before:top-5 before:w-px before:bg-blue-200 md:space-y-6 md:before:left-1/2 md:before:-translate-x-1/2"
+        >
+          {t.raw("events").map((event, index) => (
+            <li
+              key={`${event.year}-${event.title}`}
+              data-timeline-item
+              className={`timeline-reveal relative pl-14 md:w-1/2 md:pl-0 ${index % 2 === 0 ? "md:pr-10 md:text-right" : "md:ml-auto md:pl-10"}`}
+            >
+              <span
+                aria-hidden="true"
+                className={`absolute left-[13px] top-6 z-10 h-3 w-3 rounded-full bg-blue-600 ring-4 ring-white md:left-auto ${index % 2 === 0 ? "md:right-[-6px]" : "md:left-[-6px]"}`}
+              />
+              <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg md:p-6">
+                <span className="mb-2 inline-flex rounded-full bg-blue-50 px-3 py-1 text-sm font-bold text-blue-700">
+                  {event.year}
+                </span>
+                <h3 className="mb-2 text-xl font-black text-slate-900">
+                  {event.title}
+                </h3>
+                <p className="leading-relaxed text-slate-600">
+                  {event.description}
+                </p>
+              </article>
+            </li>
+          ))}
+        </ol>
       </div>
+      <style jsx>{`
+        .timeline-reveal { opacity: 0; transform: translateY(18px); transition: opacity 550ms ease, transform 550ms ease; }
+        .timeline-reveal.is-visible { opacity: 1; transform: translateY(0); }
+        @media (prefers-reduced-motion: reduce) { .timeline-reveal { opacity: 1; transform: none; transition: none; } }
+      `}</style>
     </section>
   );
 }

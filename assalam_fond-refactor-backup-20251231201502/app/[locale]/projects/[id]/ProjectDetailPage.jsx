@@ -86,7 +86,7 @@ export default function ProjectDetailPage() {
                 <div>
                   <Badge
                     variant="secondary"
-                    className={`${project.status === "Actif" || project.status === "Active" ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-blue-50 text-blue-600 border-blue-200"} border-none mb-2`}
+                    className={`${project.status === "published" ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-blue-50 text-blue-600 border-blue-200"} border-none mb-2`}
                   >
                     {project.status}
                   </Badge>
@@ -113,7 +113,9 @@ export default function ProjectDetailPage() {
                     {t("contribute_title")}
                   </h3>
                   <p className="text-gray-700 mb-6">{t("contribute_desc")}</p>
-                  <Link href={`/${locale}/contact`}>
+                  <Link
+                    href={`/${locale}/contact?project=${encodeURIComponent(project.id)}`}
+                  >
                     <Button className="w-full bg-blue-600 hover:bg-blue-700">
                       {t("contribute")}
                     </Button>

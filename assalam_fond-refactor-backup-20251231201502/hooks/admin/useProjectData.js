@@ -1,8 +1,10 @@
 "use client";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
+import { authenticatedFetch } from "@/utils/api";
 import { PROJECT_IMAGES_BUCKET } from "@/utils/mediaImages";
 import { generateSlug } from "@/utils/slugGenerator";
+import { normalizeProjectStatus } from "@/utils/projectUtils";
 import { createClient } from "@/utils/supabase/client";
 
 export function useProjectData() {
@@ -42,7 +44,7 @@ export function useProjectData() {
     setProjectsLoading(true);
     setProjectsError(null);
     try {
-      const response = await fetch("/api/projects");
+      const response = await authenticatedFetch("/api/projects");
 
       // Ensure we get a proper response
       if (!response.ok) {
@@ -52,7 +54,10 @@ export function useProjectData() {
       const responseData = await response.json();
 
       // Extract the projects array from the response
-      const projectsArray = responseData?.data || responseData?.projects || [];
+      const projectsArray =
+        responseData?.data?.projects ||
+        responseData?.projects ||
+        (Array.isArray(responseData?.data) ? responseData.data : []);
 
       // Ensure it's always an array
       const safeProjects = Array.isArray(projectsArray) ? projectsArray : [];
@@ -60,6 +65,7 @@ export function useProjectData() {
       // Process projects with proper date formatting
       const processedProjects = safeProjects.map((project) => ({
         ...project,
+        status: normalizeProjectStatus(project.status),
         date: project.created_at
           ? new Date(project.created_at).toLocaleDateString()
           : "N/A",
@@ -81,14 +87,14 @@ export function useProjectData() {
       setProjectValidationErrors({}); // Clear validation errors when opening form
 
       // Prevent unnecessary re-initialization if same project
-      if (currentProject?.id === project?.id) {
+      if (project && currentProject?.id === project.id) {
         return;
       }
 
       if (project) {
         try {
           // Load all translations for this project
-          const translationsResponse = await fetch(
+          const translationsResponse = await authenticatedFetch(
             `/api/project-translations?project_id=${project.id}`,
           );
           let translationsRows = [];
@@ -100,7 +106,7 @@ export function useProjectData() {
           // Load existing gallery images for this project
           let existingGalleryImages = [];
           try {
-            const galleryResponse = await fetch(
+            const galleryResponse = await authenticatedFetch(
               `/api/project-images?project_id=${project.id}`,
             );
             if (galleryResponse.ok) {
@@ -396,11 +402,14 @@ export function useProjectData() {
             updated_at: new Date().toISOString(),
           };
 
-          const response = await fetch(`/api/projects/${projectId}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(updatePayload),
-          });
+          const response = await authenticatedFetch(
+            `/api/projects/${projectId}`,
+            {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(updatePayload),
+            },
+          );
 
           if (!response.ok) {
             const errorData = await response.json();
@@ -421,7 +430,7 @@ export function useProjectData() {
           updated_at: new Date().toISOString(),
         };
 
-        const response = await fetch("/api/projects", {
+        const response = await authenticatedFetch("/api/projects", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(createPayload),
@@ -467,11 +476,14 @@ export function useProjectData() {
           };
 
           // Use translations API
-          const transResp = await fetch("/api/project-translations", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(translationPayload),
-          });
+          const transResp = await authenticatedFetch(
+            "/api/project-translations",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(translationPayload),
+            },
+          );
 
           if (!transResp.ok) {
             const errorData = await transResp.json();
@@ -531,7 +543,7 @@ export function useProjectData() {
     async (id) => {
       if (!confirm("Are you sure you want to delete this project?")) return;
       try {
-        const response = await fetch(`/api/projects/${id}`, {
+        const response = await authenticatedFetch(`/api/projects/${id}`, {
           method: "DELETE",
         });
         if (!response.ok) throw new Error("Failed to delete project");
@@ -608,10 +620,13 @@ export function useProjectData() {
                 formData.append("file", image.file);
                 formData.append("bucket", PROJECT_IMAGES_BUCKET);
 
-                const uploadPromise = fetch("/api/upload/project-image", {
-                  method: "POST",
-                  body: formData,
-                }).then(async (response) => {
+                const uploadPromise = authenticatedFetch(
+                  "/api/upload/project-image",
+                  {
+                    method: "POST",
+                    body: formData,
+                  },
+                ).then(async (response) => {
                   if (!response.ok) {
                     const errorData = await response.json();
                     throw new Error(errorData.error || "Upload failed");
@@ -631,15 +646,18 @@ export function useProjectData() {
                 const publicUrl = uploadResult.url;
 
                 // Create database record with timeout
-                const createPromise = fetch("/api/project-images", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    project_id: projectId,
-                    image_url: publicUrl,
-                    alt_text: image.caption || null,
-                  }),
-                });
+                const createPromise = authenticatedFetch(
+                  "/api/project-images",
+                  {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      project_id: projectId,
+                      image_url: publicUrl,
+                      alt_text: image.caption || null,
+                    }),
+                  },
+                );
 
                 const createTimeout = new Promise((_, reject) =>
                   setTimeout(() => reject(new Error("Create timeout")), 10000),
@@ -675,13 +693,16 @@ export function useProjectData() {
                 }
 
                 // Update with timeout protection
-                const updatePromise = fetch(`/api/project-images/${image.id}`, {
-                  method: "PUT",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    alt_text: image.caption || null,
-                  }),
-                });
+                const updatePromise = authenticatedFetch(
+                  `/api/project-images/${image.id}`,
+                  {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      alt_text: image.caption || null,
+                    }),
+                  },
+                );
 
                 const updateTimeout = new Promise((_, reject) =>
                   setTimeout(() => reject(new Error("Update timeout")), 10000),
@@ -706,7 +727,9 @@ export function useProjectData() {
                 }
 
                 // Get image details first with timeout
-                const getPromise = fetch(`/api/project-images/${image.id}`);
+                const getPromise = authenticatedFetch(
+                  `/api/project-images/${image.id}`,
+                );
                 const getTimeout = new Promise((_, reject) =>
                   setTimeout(() => reject(new Error("Get timeout")), 5000),
                 );
@@ -725,9 +748,12 @@ export function useProjectData() {
                 const imageData = await getResponse.json();
 
                 // Delete from database with timeout
-                const deletePromise = fetch(`/api/project-images/${image.id}`, {
-                  method: "DELETE",
-                });
+                const deletePromise = authenticatedFetch(
+                  `/api/project-images/${image.id}`,
+                  {
+                    method: "DELETE",
+                  },
+                );
 
                 const deleteTimeout = new Promise((_, reject) =>
                   setTimeout(() => reject(new Error("Delete timeout")), 10000),

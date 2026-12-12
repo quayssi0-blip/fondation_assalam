@@ -1,6 +1,6 @@
-import { createClient } from "@/utils/supabase/client";
+import { createAdminClient } from "@/utils/supabase/admin";
 
-const getSupabase = () => createClient();
+const getSupabase = () => createAdminClient();
 
 // Helper function to format time ago
 const formatTimeAgo = (dateString) => {
@@ -36,6 +36,30 @@ const getDateRange = (period) => {
   startDate.setDate(startDate.getDate() - range.days);
 
   return { startDate, endDate, label: range.label };
+};
+
+const buildProjectCategoryData = (projects = []) => {
+  const counts = new Map();
+
+  for (const project of projects) {
+    const categories = Array.isArray(project.categories)
+      ? project.categories
+      : project.categories
+        ? [project.categories]
+        : [];
+    const uniqueCategories = [...new Set(categories.map((value) => String(value).trim()).filter(Boolean))];
+
+    for (const category of uniqueCategories.length ? uniqueCategories : ["Uncategorized"]) {
+      counts.set(category, (counts.get(category) || 0) + 1);
+    }
+  }
+
+  const totalAssignments = [...counts.values()].reduce((sum, count) => sum + count, 0);
+  return [...counts.entries()].map(([category, count]) => ({
+    category,
+    count,
+    percentage: ((count / (totalAssignments || 1)) * 100).toFixed(1),
+  }));
 };
 
 // Analytics overview with comprehensive metrics
@@ -113,26 +137,12 @@ export const getAnalyticsOverview = async (period = "30d") => {
     const totalMessages = messagesResult.count || 0;
     const _totalAdmins = adminsResult.count || 0;
 
-    const currentPeriodProjects = await getSupabase()
-      .from("projects")
-      .select("*", { count: "exact", head: true })
-      .gte("created_at", startDate.toISOString())
-      .lte("created_at", endDate.toISOString());
-    const currentPeriodBlogPosts = await getSupabase()
-      .from("blog_posts")
-      .select("*", { count: "exact", head: true })
-      .gte("created_at", startDate.toISOString())
-      .lte("created_at", endDate.toISOString());
-    const currentPeriodComments = await getSupabase()
-      .from("comments")
-      .select("*", { count: "exact", head: true })
-      .gte("created_at", startDate.toISOString())
-      .lte("created_at", endDate.toISOString());
-    const currentPeriodMessages = await getSupabase()
-      .from("messages")
-      .select("*", { count: "exact", head: true })
-      .gte("created_at", startDate.toISOString())
-      .lte("created_at", endDate.toISOString());
+    const [currentPeriodProjects, currentPeriodBlogPosts, currentPeriodComments, currentPeriodMessages] = await Promise.all([
+      getSupabase().from("projects").select("*", { count: "exact", head: true }).gte("created_at", startDate.toISOString()).lte("created_at", endDate.toISOString()),
+      getSupabase().from("blog_posts").select("*", { count: "exact", head: true }).gte("created_at", startDate.toISOString()).lte("created_at", endDate.toISOString()),
+      getSupabase().from("comments").select("*", { count: "exact", head: true }).gte("created_at", startDate.toISOString()).lte("created_at", endDate.toISOString()),
+      getSupabase().from("messages").select("*", { count: "exact", head: true }).gte("created_at", startDate.toISOString()).lte("created_at", endDate.toISOString()),
+    ]);
 
     return {
       period: label,
@@ -201,26 +211,12 @@ export const getAnalyticsCategories = async (period = "30d") => {
     // Category distribution for pie/doughnut charts
     const projectsByCategory = await getSupabase()
       .from("projects")
-      .select("category, created_at")
+      .select("categories, created_at")
       .gte("created_at", startDate.toISOString())
       .lte("created_at", endDate.toISOString());
 
-    const categoryStats = {};
-    (projectsByCategory.data || []).forEach((project) => {
-      const category = project.category || "Uncategorized";
-      categoryStats[category] = (categoryStats[category] || 0) + 1;
-    });
-
-    const categoryData = Object.entries(categoryStats).map(
-      ([category, count]) => ({
-        category,
-        count,
-        percentage: (
-          (count / (projectsByCategory.data?.length || 1)) *
-          100
-        ).toFixed(1),
-      }),
-    );
+    if (projectsByCategory.error) throw projectsByCategory.error;
+    const categoryData = buildProjectCategoryData(projectsByCategory.data);
 
     return {
       period: label,
@@ -248,98 +244,45 @@ export const getAnalyticsCharts = async (
   try {
     const { startDate, endDate, label } = getDateRange(period);
 
-    // Time-based data for line/bar charts
-    const timeBasedData = [];
+    // Load each activity table once; the previous implementation made four
+    // database round trips per chart bucket (up to ~200 requests for a year).
     const daysDiff = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
     const interval = daysDiff > 30 ? 7 : 1; // Weekly for long periods, daily for short
+    const [projects, blogPosts, comments, messages, projectsByCategory, popularProjects, popularBlogPosts] = await Promise.all([
+      getSupabase().from("projects").select("created_at").gte("created_at", startDate.toISOString()).lte("created_at", endDate.toISOString()),
+      getSupabase().from("blog_posts").select("created_at").gte("created_at", startDate.toISOString()).lte("created_at", endDate.toISOString()),
+      getSupabase().from("comments").select("created_at").gte("created_at", startDate.toISOString()).lte("created_at", endDate.toISOString()),
+      getSupabase().from("messages").select("created_at").gte("created_at", startDate.toISOString()).lte("created_at", endDate.toISOString()),
+      getSupabase().from("projects").select("categories").gte("created_at", startDate.toISOString()).lte("created_at", endDate.toISOString()),
+      getSupabase().from("projects").select("id, title, created_at, updated_at").order("created_at", { ascending: false }).limit(5),
+      getSupabase().from("blog_posts").select("id, title, created_at, updated_at").order("created_at", { ascending: false }).limit(5),
+    ]);
 
+    const buckets = [];
     for (let i = 0; i <= daysDiff; i += interval) {
       const date = new Date(startDate);
       date.setDate(date.getDate() + i);
-      const nextDate = new Date(date);
-      nextDate.setDate(nextDate.getDate() + interval);
-
-      const [projectsCount, blogPostsCount, commentsCount, messagesCount] =
-        await Promise.all([
-          getSupabase()
-            .from("projects")
-            .select("*", { count: "exact", head: true })
-            .gte("created_at", date.toISOString())
-            .lt("created_at", nextDate.toISOString()),
-          getSupabase()
-            .from("blog_posts")
-            .select("*", { count: "exact", head: true })
-            .gte("created_at", date.toISOString())
-            .lt("created_at", nextDate.toISOString()),
-          getSupabase()
-            .from("comments")
-            .select("*", { count: "exact", head: true })
-            .gte("created_at", date.toISOString())
-            .lt("created_at", nextDate.toISOString()),
-          getSupabase()
-            .from("messages")
-            .select("*", { count: "exact", head: true })
-            .gte("created_at", date.toISOString())
-            .lt("created_at", nextDate.toISOString()),
-        ]);
-
-      timeBasedData.push({
-        date: date.toISOString().split("T")[0],
-        label:
-          interval > 1
-            ? `Week of ${date.toLocaleDateString()}`
-            : date.toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-              }),
-        projects: projectsCount.count || 0,
-        blogPosts: blogPostsCount.count || 0,
-        comments: commentsCount.count || 0,
-        messages: messagesCount.count || 0,
-        total:
-          (projectsCount.count || 0) +
-          (blogPostsCount.count || 0) +
-          (commentsCount.count || 0) +
-          (messagesCount.count || 0),
-      });
+      buckets.push({ date, projects: 0, blogPosts: 0, comments: 0, messages: 0 });
     }
+    const addToBuckets = (rows, key) => {
+      for (const row of rows || []) {
+        const offset = Math.floor((new Date(row.created_at) - startDate) / (interval * 86400000));
+        if (offset >= 0 && offset < buckets.length) buckets[offset][key]++;
+      }
+    };
+    addToBuckets(projects.data, "projects");
+    addToBuckets(blogPosts.data, "blogPosts");
+    addToBuckets(comments.data, "comments");
+    addToBuckets(messages.data, "messages");
+    const timeBasedData = buckets.map(({ date, ...counts }) => ({
+      date: date.toISOString().split("T")[0],
+      label: interval > 1 ? `Week of ${date.toLocaleDateString()}` : date.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      ...counts,
+      total: counts.projects + counts.blogPosts + counts.comments + counts.messages,
+    }));
 
-    // Category distribution for pie/doughnut charts
-    const projectsByCategory = await getSupabase()
-      .from("projects")
-      .select("category, created_at")
-      .gte("created_at", startDate.toISOString())
-      .lte("created_at", endDate.toISOString());
-
-    const categoryStats = {};
-    (projectsByCategory.data || []).forEach((project) => {
-      const category = project.category || "Uncategorized";
-      categoryStats[category] = (categoryStats[category] || 0) + 1;
-    });
-
-    const categoryData = Object.entries(categoryStats).map(
-      ([category, count]) => ({
-        category,
-        count,
-        percentage: (
-          (count / (projectsByCategory.data?.length || 1)) *
-          100
-        ).toFixed(1),
-      }),
-    );
-
-    // Content performance (most popular items)
-    const popularProjects = await getSupabase()
-      .from("projects")
-      .select("id, title, created_at, updated_at")
-      .order("created_at", { ascending: false })
-      .limit(5);
-
-    const popularBlogPosts = await getSupabase()
-      .from("blog_posts")
-      .select("id, title, created_at, updated_at")
-      .order("created_at", { ascending: false })
-      .limit(5);
+    if (projectsByCategory.error) throw projectsByCategory.error;
+    const categoryData = buildProjectCategoryData(projectsByCategory.data);
 
     return {
       period: label,
@@ -493,28 +436,28 @@ export const getAnalyticsSummary = async (period = "30d") => {
       await Promise.all([
         getSupabase()
           .from("projects")
-          .select("id, title, created_at")
+          .select("id, title, created_at", { count: "exact" })
           .gte("created_at", startDate.toISOString())
           .lte("created_at", endDate.toISOString())
           .order("created_at", { ascending: false })
           .limit(10),
         getSupabase()
           .from("blog_posts")
-          .select("id, title, created_at")
+          .select("id, title, created_at", { count: "exact" })
           .gte("created_at", startDate.toISOString())
           .lte("created_at", endDate.toISOString())
           .order("created_at", { ascending: false })
           .limit(10),
         getSupabase()
           .from("comments")
-          .select("id, author_name, created_at")
+          .select("id, name, created_at", { count: "exact" })
           .gte("created_at", startDate.toISOString())
           .lte("created_at", endDate.toISOString())
           .order("created_at", { ascending: false })
           .limit(10),
         getSupabase()
           .from("messages")
-          .select("id, name, created_at")
+          .select("id, name, created_at", { count: "exact" })
           .gte("created_at", startDate.toISOString())
           .lte("created_at", endDate.toISOString())
           .order("created_at", { ascending: false })
@@ -565,30 +508,30 @@ export const getAnalyticsSummary = async (period = "30d") => {
       },
       summary: {
         newProjects: {
-          value: (recentProjects.data || []).length,
+          value: recentProjects.count || 0,
           growth: calculateGrowth(
-            (recentProjects.data || []).length,
+            recentProjects.count || 0,
             prevProjects.count || 0,
           ),
         },
         newBlogPosts: {
-          value: (recentBlogPosts.data || []).length,
+          value: recentBlogPosts.count || 0,
           growth: calculateGrowth(
-            (recentBlogPosts.data || []).length,
+            recentBlogPosts.count || 0,
             prevBlogPosts.count || 0,
           ),
         },
         newComments: {
-          value: (recentComments.data || []).length,
+          value: recentComments.count || 0,
           growth: calculateGrowth(
-            (recentComments.data || []).length,
+            recentComments.count || 0,
             prevComments.count || 0,
           ),
         },
         newMessages: {
-          value: (recentMessages.data || []).length,
+          value: recentMessages.count || 0,
           growth: calculateGrowth(
-            (recentMessages.data || []).length,
+            recentMessages.count || 0,
             prevMessages.count || 0,
           ),
         },
@@ -608,7 +551,7 @@ export const getAnalyticsSummary = async (period = "30d") => {
         })),
         comments: (recentComments.data || []).map((comment) => ({
           id: comment.id,
-          author: comment.author_name,
+          author: comment.name,
           timeAgo: formatTimeAgo(comment.created_at),
           type: "comment",
         })),

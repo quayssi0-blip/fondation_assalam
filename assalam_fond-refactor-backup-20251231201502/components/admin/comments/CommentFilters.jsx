@@ -33,8 +33,8 @@ export default function CommentFilters({
           <SelectContent>
             <SelectItem value="all">All Status</SelectItem>
             <SelectItem value="pending">Pending</SelectItem>
-            <SelectItem value="approved">Approved</SelectItem>
-            <SelectItem value="rejected">Rejected</SelectItem>
+            <SelectItem value="approved">Published</SelectItem>
+            <SelectItem value="unpublished">Approved, unpublished</SelectItem>
           </SelectContent>
         </Select>
       </div>

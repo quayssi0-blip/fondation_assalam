@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
+import { authenticatedFetch } from "@/utils/api";
 
 export function useMessagesData() {
   const [messages, setMessages] = useState([]);
@@ -41,23 +42,12 @@ export function useMessagesData() {
         sortOrder: messageSortOrder,
       });
 
-      const response = await fetch(`/api/messages?${params}`);
+      const response = await authenticatedFetch(`/api/messages?${params}`);
       if (!response.ok) throw new Error("Failed to fetch messages");
       const data = await response.json();
 
-      // Debug logging to check API response structure
-      console.log("API Response data:", data);
-      console.log("API Response data type:", typeof data);
-      console.log("API Response data length:", data?.length);
-      if (data && data.length > 0) {
-        console.log("First message object:", data[0]);
-        console.log("First message subject:", data[0]?.subject);
-      }
-
-      // Ensure data is an array
-      const messagesArray = Array.isArray(data) ? data : [];
-      setMessages(messagesArray);
-      setMessageTotal(messagesArray.length);
+      setMessages(Array.isArray(data.messages) ? data.messages : []);
+      setMessageTotal(Number(data.total) || 0);
     } catch (error) {
       console.error("Error in fetchMessages:", error);
       setMessagesError(error.message);
@@ -125,7 +115,7 @@ export function useMessagesData() {
           : "/api/messages";
         const method = currentMessage ? "PUT" : "POST";
 
-        const response = await fetch(url, {
+        const response = await authenticatedFetch(url, {
           method,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(updateData),
@@ -151,7 +141,7 @@ export function useMessagesData() {
     async (id) => {
       if (!confirm("Are you sure you want to delete this message?")) return;
       try {
-        const response = await fetch(`/api/messages/${id}`, {
+        const response = await authenticatedFetch(`/api/messages/${id}`, {
           method: "DELETE",
         });
         if (!response.ok) throw new Error("Failed to delete message");

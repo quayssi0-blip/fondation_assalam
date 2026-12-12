@@ -2,10 +2,11 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { AlertCircle, RefreshCw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table } from "@/components/ui/table";
+import { authenticatedFetch } from "@/utils/api";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(useGSAP);
@@ -38,12 +39,12 @@ export default function DashboardOverview({ isDarkMode = false }) {
   });
 
   // Fetch dashboard metrics
-  const fetchMetrics = async () => {
+  const fetchMetrics = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
 
-      const response = await fetch("/api/dashboard/metrics");
+      const response = await authenticatedFetch("/api/dashboard/metrics");
       if (!response.ok) {
         throw new Error(`Failed to fetch metrics: ${response.statusText}`);
       }
@@ -60,7 +61,7 @@ export default function DashboardOverview({ isDarkMode = false }) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   // Initial data fetch
   useEffect(() => {

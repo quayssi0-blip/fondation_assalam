@@ -1,6 +1,6 @@
 "use client";
 import { ArrowRight, Eye, EyeOff, Lock, Mail, Shield } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { AuthProvider, useAuth } from "@/hooks/admin/useAuth";
 
@@ -13,6 +13,7 @@ function AdminLoginForm() {
 
   const { login } = useAuth();
   const router = useRouter();
+  const { locale } = useParams();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -22,7 +23,7 @@ function AdminLoginForm() {
     try {
       await login(email, password);
       // Redirect to admin panel on success
-      router.push("/en/admin"); // Default to English locale
+      router.replace(`/${locale}/admin`);
     } catch (error) {
       setError(error.message || "Login failed");
     } finally {

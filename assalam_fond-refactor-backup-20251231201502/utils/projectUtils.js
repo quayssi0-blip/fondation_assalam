@@ -2,6 +2,11 @@
  * Utility functions for handling multilingual project content
  */
 
+export const normalizeProjectStatus = (status) =>
+  typeof status === "string" && status.trim().toLowerCase() === "actif"
+    ? "published"
+    : status;
+
 /**
  * Transform translation content back to the same array structure as original content
  */

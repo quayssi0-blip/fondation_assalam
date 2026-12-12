@@ -1,9 +1,9 @@
 import { createClient } from "@/utils/supabase/client";
 
 const LOGO_FILES = {
-  fr: "logo_fr.png",
-  en: "logo_an.png",
-  ar: "logo_ar.png",
+  fr: "logo_fr.webp",
+  en: "logo_an.webp",
+  ar: "logo_ar.webp",
 };
 
 export function getLocalizedLogoUrl(locale) {

@@ -15,53 +15,24 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { authenticatedFetch } from "@/utils/api";
 import GalleryImageManager from "../../Blocks/GalleryImageManager";
 import MultiLanguageContentBlockManager from "../../Blocks/MultiLanguageContentBlockManager";
 
 // Translation labels for form fields
 const FIELD_LABELS = {
-  fr: {
-    title: "Titre",
-    excerpt: "Extrait",
-    peopleHelped: "Personnes Aidées",
-    projectContent: "Contenu du Projet",
-    projectDetails: "Détails du Projet",
-    slug: "Slug",
-    status: "Statut",
-    startDate: "Date de Début",
-    location: "Lieu",
-    categories: "Catégories",
-    goals: "Objectifs",
-    projectImage: "Image du Projet",
-  },
-  en: {
-    title: "Title",
-    excerpt: "Excerpt",
-    peopleHelped: "People Helped",
-    projectContent: "Project Content",
-    projectDetails: "Project Details",
-    slug: "Slug",
-    status: "Status",
-    startDate: "Start Date",
-    location: "Location",
-    categories: "Categories",
-    goals: "Goals",
-    projectImage: "Project Image",
-  },
-  ar: {
-    title: "العنوان",
-    excerpt: "الملخص",
-    peopleHelped: "الأشخاص المساعدون",
-    projectContent: "محتوى المشروع",
-    projectDetails: "تفاصيل المشروع",
-    slug: "المعرف",
-    status: "الحالة",
-    startDate: "تاريخ البدء",
-    location: "الموقع",
-    categories: "الفئات",
-    goals: "الأهداف",
-    projectImage: "صورة المشروع",
-  },
+  title: "Titre",
+  excerpt: "Extrait",
+  peopleHelped: "Personnes aidées",
+  projectContent: "Contenu du projet",
+  projectDetails: "Détails du projet",
+  slug: "Identifiant URL",
+  status: "Statut",
+  startDate: "Date de début",
+  location: "Lieu",
+  categories: "Catégories",
+  goals: "Objectifs",
+  projectImage: "Image du projet",
 };
 
 export default function ProjectForm({
@@ -71,7 +42,6 @@ export default function ProjectForm({
   isDarkMode = false,
   existingProjects = [],
 }) {
-  console.log("ProjectForm rendering", { project, onSubmit, onCancel });
   const [currentLanguage, setCurrentLanguage] = useState("fr");
 
   // Multilingual translations state - holds all languages
@@ -265,36 +235,6 @@ export default function ProjectForm({
     }
   }, [translations.fr.title, project, currentLanguage]);
 
-  // DEBUGGING: Check data flow and field population
-  useEffect(() => {
-    console.log("🚨 ProjectForm Debug Start 🚨");
-
-    // Check if project object exists
-    console.log("Current Project:", project);
-
-    // Check if translations exist
-    console.log("Translations object:", project?.translations);
-
-    // Check current language
-    console.log("Current language:", currentLanguage);
-
-    // Check the data being used to populate the form
-    const langData = project?.translations?.[currentLanguage];
-    console.log(`Data for ${currentLanguage}:`, langData);
-
-    // Optional: check each expected field
-    if (langData) {
-      console.log("Title:", langData.title);
-      console.log("Excerpt:", langData.excerpt);
-      console.log("People Helped:", langData.people_helped);
-      console.log("Content:", langData.content);
-    } else {
-      console.warn("⚠️ No translation data found for this language!");
-    }
-
-    console.log("🚨 ProjectForm Debug End 🚨");
-  }, [project, currentLanguage]);
-
   // Handle language-specific field changes
   const handleTranslationChange = (field, value) => {
     setTranslations((prev) => ({
@@ -376,7 +316,7 @@ export default function ProjectForm({
       formData.append("file", file);
       formData.append("bucket", "projets");
 
-      const response = await fetch("/api/upload/project-image", {
+      const response = await authenticatedFetch("/api/upload/project-image", {
         method: "POST",
         body: formData,
       });
@@ -660,14 +600,14 @@ export default function ProjectForm({
               <Card>
                 <CardHeader>
                   <CardTitle>
-                    {FIELD_LABELS[currentLanguage].projectContent}
+                    {FIELD_LABELS.projectContent}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
                     <div>
                       <Label htmlFor={`title-${currentLanguage}`}>
-                        {FIELD_LABELS[currentLanguage].title} *
+                        {FIELD_LABELS.title} *
                       </Label>
                       <Input
                         id={`title-${currentLanguage}`}
@@ -675,13 +615,7 @@ export default function ProjectForm({
                         onChange={(e) =>
                           handleTranslationChange("title", e.target.value)
                         }
-                        placeholder={
-                          currentLanguage === "fr"
-                            ? "Entrez le titre du projet"
-                            : currentLanguage === "en"
-                              ? "Enter project title"
-                              : "أدخل عنوان المشروع"
-                        }
+                        placeholder="Entrez le titre du projet"
                         required={currentLanguage === "fr"}
                         dir={isRTL ? "rtl" : "ltr"}
                       />
@@ -694,7 +628,7 @@ export default function ProjectForm({
 
                     <div>
                       <Label htmlFor={`excerpt-${currentLanguage}`}>
-                        {FIELD_LABELS[currentLanguage].excerpt} *
+                        {FIELD_LABELS.excerpt} *
                       </Label>
                       <Textarea
                         id={`excerpt-${currentLanguage}`}
@@ -722,7 +656,7 @@ export default function ProjectForm({
 
                     <div>
                       <Label htmlFor={`people-helped-${currentLanguage}`}>
-                        {FIELD_LABELS[currentLanguage].peopleHelped}
+                        {FIELD_LABELS.peopleHelped}
                       </Label>
                       <Input
                         id={`people-helped-${currentLanguage}`}
@@ -770,13 +704,13 @@ export default function ProjectForm({
                 <Card>
                   <CardHeader>
                     <CardTitle>
-                      {FIELD_LABELS[currentLanguage].projectDetails}
+                      {FIELD_LABELS.projectDetails}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div>
                       <Label htmlFor={`location-${currentLanguage}`}>
-                        {FIELD_LABELS[currentLanguage].location}
+                        {FIELD_LABELS.location}
                       </Label>
                       <Input
                         id={`location-${currentLanguage}`}
@@ -792,7 +726,7 @@ export default function ProjectForm({
                     </div>
                     <div>
                       <Label htmlFor={`categories-${currentLanguage}`}>
-                        {FIELD_LABELS[currentLanguage].categories}
+                        {FIELD_LABELS.categories}
                       </Label>
                       <Textarea
                         id={`categories-${currentLanguage}`}
@@ -808,17 +742,13 @@ export default function ProjectForm({
                               .filter(Boolean),
                           )
                         }
-                        placeholder={
-                          currentLanguage === "en"
-                            ? "One category per line"
-                            : "فئة واحدة في كل سطر"
-                        }
+                        placeholder="Une catégorie par ligne"
                         dir={isRTL ? "rtl" : "ltr"}
                       />
                     </div>
                     <div>
                       <Label htmlFor={`goals-${currentLanguage}`}>
-                        {FIELD_LABELS[currentLanguage].goals}
+                        {FIELD_LABELS.goals}
                       </Label>
                       <Textarea
                         id={`goals-${currentLanguage}`}
@@ -834,11 +764,7 @@ export default function ProjectForm({
                               .filter(Boolean),
                           )
                         }
-                        placeholder={
-                          currentLanguage === "en"
-                            ? "One goal per line"
-                            : "هدف واحد في كل سطر"
-                        }
+                        placeholder="Un objectif par ligne"
                         dir={isRTL ? "rtl" : "ltr"}
                       />
                     </div>
@@ -850,12 +776,12 @@ export default function ProjectForm({
               {currentLanguage === "fr" && (
                 <Card>
                   <CardHeader>
-                    <CardTitle>{FIELD_LABELS.fr.projectDetails}</CardTitle>
+                    <CardTitle>{FIELD_LABELS.projectDetails}</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <Label htmlFor="slug">{FIELD_LABELS.fr.slug} *</Label>
+                        <Label htmlFor="slug">{FIELD_LABELS.slug} *</Label>
                         <Input
                           id="slug"
                           value={sharedData.slug}
@@ -873,7 +799,7 @@ export default function ProjectForm({
                       </div>
 
                       <div>
-                        <Label htmlFor="status">{FIELD_LABELS.fr.status}</Label>
+                        <Label htmlFor="status">{FIELD_LABELS.status}</Label>
                         <Select
                           value={sharedData.status || "draft"}
                           onValueChange={(value) =>
@@ -892,7 +818,7 @@ export default function ProjectForm({
 
                       <div>
                         <Label htmlFor="start_date">
-                          {FIELD_LABELS.fr.startDate}
+                          {FIELD_LABELS.startDate}
                         </Label>
                         <Input
                           id="start_date"
@@ -906,7 +832,7 @@ export default function ProjectForm({
 
                       <div>
                         <Label htmlFor="location">
-                          {FIELD_LABELS.fr.location}
+                          {FIELD_LABELS.location}
                         </Label>
                         <Input
                           id="location"
@@ -921,7 +847,7 @@ export default function ProjectForm({
 
                     {/* Categories */}
                     <div>
-                      <Label>{FIELD_LABELS.fr.categories} *</Label>
+                      <Label>{FIELD_LABELS.categories} *</Label>
                       <div className="flex flex-wrap gap-2 mb-2">
                         {(sharedData.categories || []).map((category) => (
                           <Badge
@@ -964,7 +890,7 @@ export default function ProjectForm({
 
                     {/* Goals */}
                     <div>
-                      <Label>{FIELD_LABELS.fr.goals} *</Label>
+                      <Label>{FIELD_LABELS.goals} *</Label>
                       <div className="flex flex-wrap gap-2 mb-2">
                         {(sharedData.goals || []).map((goal) => (
                           <Badge
@@ -1006,7 +932,7 @@ export default function ProjectForm({
 
                     {/* Project Image */}
                     <div>
-                      <Label>{FIELD_LABELS.fr.projectImage}</Label>
+                      <Label>{FIELD_LABELS.projectImage}</Label>
                       <div className="mt-2 space-y-4">
                         {/* Current Image Display */}
                         {(project?.image || imagePreview) && (

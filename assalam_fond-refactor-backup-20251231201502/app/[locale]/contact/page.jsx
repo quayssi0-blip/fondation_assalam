@@ -11,6 +11,7 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default function Page() {
-  return <ContactPage />;
+export default async function Page({ searchParams }) {
+  const { project: projectId } = await searchParams;
+  return <ContactPage projectId={projectId || ""} />;
 }

@@ -1,6 +1,5 @@
 "use client";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   BookOpen,
   Briefcase,
@@ -22,10 +21,7 @@ import Container from "@/components/Container/Container";
 import SharedHero from "@/components/Hero/SharedHero";
 import MarqueeText from "@/components/MarqueeText";
 import PartnerFlipCard from "@/components/PartnerFlipCard";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getSupabaseStoragePublicUrl } from "@/utils/mediaImages";
-
-gsap.registerPlugin(ScrollTrigger);
 
 const iconMap = {
   rayhana: BookOpen,
@@ -63,55 +59,51 @@ export default function ProjectsPage() {
     icon: iconMap[project.id] || BookOpen, // default icon
   }));
 
+  const categories = [
+    ...new Set(
+      projects
+        .flatMap(
+          (project) =>
+            project.categories || (project.category ? [project.category] : []),
+        )
+        .filter(Boolean),
+    ),
+  ];
+
   const filteredProjects =
     activeTab === "all"
       ? projectsWithIcons
-      : projectsWithIcons.filter(
-          (p) => p.category?.toLowerCase() === activeTab,
+      : projectsWithIcons.filter((p) =>
+          (p.categories || [p.category])
+            .filter(Boolean)
+            .some((category) => category.toLowerCase() === activeTab),
         );
 
+  const filterKey = `${activeTab}:${showAll}`;
+
   useEffect(() => {
-    if (projects.length === 0) return;
-
-    const cards = gsap.utils.toArray(".project-card");
-    gsap.set(cards, { y: 50, opacity: 0 });
-
-    ScrollTrigger.batch(cards, {
-      onEnter: (batch) =>
-        gsap.to(batch, {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const grid = sectionRef.current?.querySelector(
+      `[data-filter-key="${filterKey}"]`,
+    );
+    const cards = grid?.querySelectorAll(".project-card");
+    if (!cards?.length) return;
+    const context = gsap.context(() => {
+      gsap.fromTo(
+        cards,
+        { y: 14, opacity: 0 },
+        {
           y: 0,
           opacity: 1,
-          duration: 0.8,
-          stagger: 0.2,
-          ease: "power3.out",
-        }),
-      start: "top 85%",
-    });
-
-    // Tab change animation
-    const handleTabChange = () => {
-      gsap.fromTo(
-        ".project-card",
-        { scale: 0.8, opacity: 0 },
-        {
-          scale: 1,
-          opacity: 1,
-          duration: 0.6,
-          stagger: 0.1,
-          ease: "back.out(1.7)",
+          duration: 0.35,
+          stagger: Math.min(0.04, 0.2 / cards.length),
+          ease: "power2.out",
+          clearProps: "transform",
         },
       );
-    };
-
-    // Trigger animation on tab change
-    handleTabChange();
-
-    return () => {
-      ScrollTrigger.getAll().forEach((trigger) => {
-        trigger.kill();
-      });
-    };
-  }, [projects]);
+    }, sectionRef);
+    return () => context.revert();
+  }, [filterKey]);
 
   return (
     <div ref={sectionRef}>
@@ -124,93 +116,86 @@ export default function ProjectsPage() {
 
       <section className="py-20 bg-slate-50">
         <div className="container mx-auto px-4">
-          <Tabs
-            value={activeTab}
-            onValueChange={(value) => {
-              setActiveTab(value);
-              setShowAll(false); // Reset showAll when changing tabs
-            }}
-            className="w-full"
+          <fieldset className="mb-8 flex flex-wrap justify-center gap-x-7 border-b border-slate-200">
+            <legend className="sr-only">{t("filters.label")}</legend>
+            {[
+              { value: "all", label: t("filters.all") },
+              ...categories.map((category) => ({
+                value: category.toLowerCase(),
+                label: category,
+              })),
+            ].map((filter) => (
+              <button
+                key={filter.value}
+                type="button"
+                aria-pressed={activeTab === filter.value}
+                onClick={() => {
+                  setActiveTab(filter.value);
+                  setShowAll(false);
+                }}
+                className={`-mb-px border-b-2 px-1 py-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${activeTab === filter.value ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"}`}
+              >
+                {filter.label}
+              </button>
+            ))}
+          </fieldset>
+          <div
+            data-filter-key={filterKey}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
           >
-            <TabsList className="grid w-full max-w-2xl mx-auto grid-cols-4 mb-12 bg-white border border-slate-200 rounded-full p-1">
-              <TabsTrigger
-                value="all"
-                className="rounded-full data-[state=active]:bg-blue-600 data-[state=active]:text-white transition-all"
-              >
-                {t("filters.all")}
-              </TabsTrigger>
-              <TabsTrigger
-                value="education"
-                className="rounded-full data-[state=active]:bg-blue-600 data-[state=active]:text-white transition-all"
-              >
-                {t("filters.education")}
-              </TabsTrigger>
-              <TabsTrigger
-                value="economic"
-                className="rounded-full data-[state=active]:bg-blue-600 data-[state=active]:text-white transition-all"
-              >
-                {t("filters.economic")}
-              </TabsTrigger>
-              <TabsTrigger
-                value="social"
-                className="rounded-full data-[state=active]:bg-blue-600 data-[state=active]:text-white transition-all"
-              >
-                {t("filters.social")}
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value={activeTab} className="mt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {(showAll
-                  ? filteredProjects
-                  : filteredProjects.slice(0, 6)
-                ).map((project, _index) => {
-                  const _IconComponent = project.icon;
-                  return (
-                    <Link
-                      key={project.id}
-                      href={`/projects/${project.id}`}
-                      className="project-card group bg-white border border-slate-100 rounded-[2rem] p-6 hover:shadow-2xl transition-all duration-500"
-                    >
-                      <Image
-                        src={
-                          project.image ||
-                          project.images?.[0]?.image_url ||
-                          "/placeholder-image.jpg"
-                        }
-                        alt={project.title}
-                        width={400}
-                        height={128}
-                        className="w-full h-32 object-cover rounded-t-[2rem] mb-4"
-                      />
-                      <MarqueeText
-                        text={project.title}
-                        className="text-xl font-bold mb-2 group-hover:text-blue-600 transition-colors"
-                      />
-                      <p className="text-slate-500 text-sm leading-relaxed mb-6">
-                        {project.description}
-                      </p>
-                      <div className="text-blue-600 text-sm font-bold flex items-center gap-2 group-hover:translate-x-[-5px] transition-transform">
-                        {t("cta")} ←
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-
-              {!showAll && filteredProjects.length > 6 && (
-                <div className="text-center mt-12">
-                  <button
-                    type="button"
-                    onClick={() => setShowAll(true)}
-                    className="bg-blue-600 text-white px-8 py-3 rounded-full font-semibold hover:bg-blue-700 transition-colors duration-300"
+            {(showAll ? filteredProjects : filteredProjects.slice(0, 6)).map(
+              (project, _index) => {
+                const _IconComponent = project.icon;
+                return (
+                  <Link
+                    key={project.id}
+                    href={`/projects/${project.id}`}
+                    className="project-card group bg-white border border-slate-100 rounded-[2rem] p-6 hover:shadow-2xl transition-all duration-500"
                   >
-                    {t("view_more_projects") || "View More Projects"}
-                  </button>
-                </div>
-              )}
-            </TabsContent>
-          </Tabs>
+                    <Image
+                      src={
+                        project.image ||
+                        project.images?.[0]?.image_url ||
+                        "/placeholder-image.jpg"
+                      }
+                      alt={project.title}
+                      width={400}
+                      height={128}
+                      className="w-full h-32 object-cover rounded-t-[2rem] mb-4"
+                    />
+                    <MarqueeText
+                      text={project.title}
+                      className="text-xl font-bold mb-2 group-hover:text-blue-600 transition-colors"
+                    />
+                    <p className="line-clamp-3 text-slate-500 text-sm leading-relaxed mb-6">
+                      {project.description}
+                    </p>
+                    <div className="text-blue-600 text-sm font-bold flex items-center gap-2 group-hover:translate-x-[-5px] transition-transform">
+                      {t("cta")} ←
+                    </div>
+                  </Link>
+                );
+              },
+            )}
+          </div>
+
+          {filteredProjects.length === 0 && (
+            <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center text-slate-600">
+              {t("filters.empty")}
+            </div>
+          )}
+
+          {!showAll && filteredProjects.length > 6 && (
+            <div className="text-center mt-12">
+              <button
+                type="button"
+                onClick={() => setShowAll(true)}
+                className="bg-blue-600 text-white px-8 py-3 rounded-full font-semibold hover:bg-blue-700 transition-colors duration-300"
+              >
+                {t("view_more_projects") || "View More Projects"}
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -257,7 +242,7 @@ export default function ProjectsPage() {
               {
                 img: getSupabaseStoragePublicUrl(
                   "assalam",
-                  "partners/markaz_himaya.png",
+                  "partners/markaz_himaya.webp",
                 ),
                 names: {
                   fr: "Centre Himaya",
@@ -268,7 +253,7 @@ export default function ProjectsPage() {
               {
                 img: getSupabaseStoragePublicUrl(
                   "assalam",
-                  "partners/mobadara.jpeg",
+                  "partners/mobadara.webp",
                 ),
                 names: {
                   fr: "Initiative Nationale pour le Développement Humain",
@@ -279,7 +264,7 @@ export default function ProjectsPage() {
               {
                 img: getSupabaseStoragePublicUrl(
                   "assalam",
-                  "partners/niyabat_anfa.jpg",
+                  "partners/niyabat_anfa.webp",
                 ),
                 names: {
                   fr: "Direction Provinciale du Ministère de l’Éducation Nationale – Casablanca-Anfa",

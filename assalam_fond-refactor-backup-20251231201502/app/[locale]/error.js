@@ -1,14 +1,10 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
-
 /**
  * Error boundary component for the [locale] route group
  * Automatically catches runtime errors in child components
  */
 export default function Error({ error, reset }) {
-  const t = useTranslations('Common');
-
   return (
     <div className="flex flex-col items-center justify-center min-h-[400px] p-8">
       <div className="text-center max-w-md">
@@ -29,10 +25,10 @@ export default function Error({ error, reset }) {
             </svg>
           </div>
           <h1 className="text-2xl font-bold text-gray-900 mb-2">
-            {t?.('error.title') || 'Something went wrong'}
+            Something went wrong
           </h1>
           <p className="text-gray-600 mb-6">
-            {t?.('error.description') || 'We encountered an unexpected error. Please try again.'}
+            We encountered an unexpected error. Please try again.
           </p>
         </div>
 
@@ -41,14 +37,14 @@ export default function Error({ error, reset }) {
             onClick={() => reset()}
             className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
           >
-            {t?.('error.retry') || 'Try Again'}
+            Try Again
           </button>
 
           <button
-            onClick={() => window.location.href = '/'}
+            onClick={() => window.location.href = `/${window.location.pathname.split('/')[1] || 'fr'}`}
             className="w-full px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
           >
-            {t?.('error.home') || 'Go Home'}
+            Go Home
           </button>
         </div>
 

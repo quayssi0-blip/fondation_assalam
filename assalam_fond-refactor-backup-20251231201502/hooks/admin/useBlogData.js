@@ -1,11 +1,14 @@
 "use client";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
+import { authenticatedFetch } from "@/utils/api";
+import { blogTagsToInput } from "@/utils/blogTags";
 
 export function useBlogData() {
   const [blogs, setBlogs] = useState([]);
   const [blogsLoading, setBlogsLoading] = useState(false);
   const [blogsError, setBlogsError] = useState(null);
+  const [blogCategories, setBlogCategories] = useState([]);
 
   // Form state
   const [isEditingBlog, setIsEditingBlog] = useState(false);
@@ -17,6 +20,7 @@ export function useBlogData() {
     published_at: "",
     tags: "",
     image: "",
+    share_on_social: false,
     title: { fr: "", en: "", ar: "" },
     excerpt: { fr: "", en: "", ar: "" },
     content: { fr: "", en: "", ar: "" },
@@ -34,16 +38,6 @@ export function useBlogData() {
   const [blogTotal, setBlogTotal] = useState(0);
 
   const fetchBlogs = useCallback(async () => {
-    console.log("fetchBlogs called with params:", {
-      page: blogPage,
-      limit: blogPageSize,
-      search: blogSearch,
-      status: blogStatusFilter,
-      category: blogCategoryFilter,
-      sortBy: blogSortBy,
-      sortOrder: blogSortOrder,
-    });
-
     setBlogsLoading(true);
     setBlogsError(null);
     try {
@@ -57,14 +51,10 @@ export function useBlogData() {
         sortOrder: blogSortOrder,
       });
 
-      console.log("Fetching from URL:", `/api/blog-posts?${params}`);
-      const response = await fetch(`/api/blog-posts?${params}`);
-      console.log("Response status:", response.status);
+      const response = await authenticatedFetch(`/api/blog-posts?${params}`);
 
       if (!response.ok) throw new Error("Failed to fetch blog posts");
       const data = await response.json();
-      console.log("Received data:", data);
-
       setBlogs(data.blogs || []);
       setBlogTotal(data.total || 0);
     } catch (error) {
@@ -84,20 +74,36 @@ export function useBlogData() {
     blogSortOrder,
   ]);
 
+  const fetchBlogCategories = useCallback(async () => {
+    try {
+      const response = await authenticatedFetch("/api/blog-posts/categories");
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to fetch blog categories");
+      }
+      const categories = Array.isArray(data.categories) ? data.categories : [];
+      setBlogCategories(categories);
+      setBlogCategoryFilter((current) =>
+        current !== "all" && !categories.includes(current) ? "all" : current,
+      );
+    } catch (error) {
+      console.error("Error fetching blog categories:", error);
+      toast.error(`Failed to fetch blog categories: ${error.message}`);
+    }
+  }, []);
+
   const openBlogForm = useCallback(async (blog = null) => {
     setCurrentBlog(blog);
     if (blog) {
-      console.log("Opening blog form for editing:", blog);
-      console.log("Blog category value:", blog.category);
       try {
         // Load full multilingual data when editing
-        const response = await fetch(`/api/blog-posts/${blog.id}/translations`);
+        const response = await authenticatedFetch(
+          `/api/blog-posts/${blog.id}/translations`,
+        );
         if (!response.ok) {
           throw new Error("Failed to load blog data");
         }
         const multilingualData = await response.json();
-        console.log("Multilingual data loaded:", multilingualData);
-        console.log("Multilingual category:", multilingualData.category);
         setBlogFormData(multilingualData);
       } catch (error) {
         console.error("Error loading blog with translations:", error);
@@ -107,10 +113,11 @@ export function useBlogData() {
           category: blog.category || "",
           status: blog.status || "draft",
           published_at: blog.published_at
-            ? new Date(blog.published_at).toISOString().split("T")[0]
+            ? String(blog.published_at).slice(0, 10)
             : "",
-          tags: blog.tags || "",
+          tags: blogTagsToInput(blog.tags),
           image: blog.image || "",
+          share_on_social: Boolean(blog.share_on_social),
           title: {
             fr: blog.title || "",
             en: blog.title_en || "",
@@ -132,8 +139,6 @@ export function useBlogData() {
             ar: [],
           },
         };
-        console.log("Using fallback data:", fallbackData);
-        console.log("Fallback category:", fallbackData.category);
         setBlogFormData(fallbackData);
       }
     } else {
@@ -145,6 +150,7 @@ export function useBlogData() {
         published_at: "",
         tags: "",
         image: "",
+        share_on_social: false,
         title: { fr: "", en: "", ar: "" },
         excerpt: { fr: "", en: "", ar: "" },
         content: { fr: "", en: "", ar: "" },
@@ -196,15 +202,11 @@ export function useBlogData() {
             published_at: formDataToSubmit.published_at || "",
             tags: formDataToSubmit.tags || "",
             image: formDataToSubmit.image || "",
+            share_on_social: Boolean(formDataToSubmit.share_on_social),
           };
 
           formDataToSubmit = transformedData;
         }
-
-        console.log(
-          "Form data to submit after transformation:",
-          formDataToSubmit,
-        );
 
         // Auto-generate slug if not provided
         if (!formDataToSubmit.slug && formDataToSubmit.title) {
@@ -226,7 +228,7 @@ export function useBlogData() {
           : "/api/blog-posts";
         const method = currentBlog ? "PUT" : "POST";
 
-        const response = await fetch(url, {
+        const response = await authenticatedFetch(url, {
           method,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(formDataToSubmit),
@@ -243,30 +245,32 @@ export function useBlogData() {
             : "Blog post created successfully!",
         );
         fetchBlogs(); // Refresh the list
+        fetchBlogCategories();
         closeBlogForm();
       } catch (error) {
         toast.error(`Failed to save blog post: ${error.message}`);
-        throw error;
+        return false;
       }
     },
-    [currentBlog, fetchBlogs, closeBlogForm],
+    [currentBlog, fetchBlogs, fetchBlogCategories, closeBlogForm],
   );
 
   const handleDeleteBlog = useCallback(
     async (id) => {
       if (!confirm("Are you sure you want to delete this blog post?")) return;
       try {
-        const response = await fetch(`/api/blog-posts/${id}`, {
+        const response = await authenticatedFetch(`/api/blog-posts/${id}`, {
           method: "DELETE",
         });
         if (!response.ok) throw new Error("Failed to delete blog post");
         toast.success("Blog post deleted successfully!");
         fetchBlogs(); // Refresh the list
+        fetchBlogCategories();
       } catch (error) {
         toast.error(`Failed to delete blog post: ${error.message}`);
       }
     },
-    [fetchBlogs],
+    [fetchBlogs, fetchBlogCategories],
   );
 
   // Filter and sort handlers
@@ -305,6 +309,7 @@ export function useBlogData() {
     blogs,
     blogsLoading,
     blogsError,
+    blogCategories,
     isEditingBlog,
     currentBlog,
     blogFormData,
@@ -321,6 +326,7 @@ export function useBlogData() {
 
     // Actions
     fetchBlogs,
+    fetchBlogCategories,
     openBlogForm,
     closeBlogForm,
     handleBlogSubmit,

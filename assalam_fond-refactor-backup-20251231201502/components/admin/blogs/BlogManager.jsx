@@ -17,6 +17,7 @@ export default function BlogManager({ isDarkMode = false }) {
     blogs,
     blogsLoading,
     blogsError,
+    blogCategories,
     isEditingBlog,
     currentBlog,
     blogFormData,
@@ -33,6 +34,7 @@ export default function BlogManager({ isDarkMode = false }) {
 
     // Actions
     fetchBlogs,
+    fetchBlogCategories,
     openBlogForm,
     closeBlogForm,
     handleBlogSubmit,
@@ -57,6 +59,10 @@ export default function BlogManager({ isDarkMode = false }) {
   useEffect(() => {
     fetchBlogs();
   }, [fetchBlogs]);
+
+  useEffect(() => {
+    fetchBlogCategories();
+  }, [fetchBlogCategories]);
 
   // Animation effects
   useGSAP(() => {
@@ -143,7 +149,7 @@ export default function BlogManager({ isDarkMode = false }) {
   };
 
   const handleSubmit = (e, formData) => {
-    handleBlogSubmit(e, formData);
+    return handleBlogSubmit(e, formData);
     // Note: closeBlogFormWithAnimation will be called by the success handler in useBlogData
   };
 
@@ -155,6 +161,7 @@ export default function BlogManager({ isDarkMode = false }) {
             search={blogSearch}
             statusFilter={blogStatusFilter}
             categoryFilter={blogCategoryFilter}
+            categories={blogCategories}
             onSearchChange={handleSearchChange}
             onStatusChange={handleStatusFilterChange}
             onCategoryChange={handleCategoryFilterChange}

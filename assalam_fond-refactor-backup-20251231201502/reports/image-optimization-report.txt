@@ -1,0 +1,35 @@
+IMAGE OPTIMIZATION MIGRATION REPORT
+==================================================
+Mode: execute  keep_originals: True  dry_run: False
+Timestamp: 2026-12-11T17:21:46.766264
+
+STORAGE AUDIT
+  Total buckets: 3
+  Bucket assalam: 8 objects, 7 images, 402191 bytes
+  Bucket projets: 63 objects, 63 images, 62308078 bytes
+  Bucket blogs: 5 objects, 5 images, 2326498 bytes
+  Total images discovered: 75
+  Total image bytes before: 65036767
+
+CONVERSION RESULTS
+  Converted: 1
+  Skipped: 74
+  Failed: 0
+  Bytes saved: 13087939
+
+STORAGE RESULTS
+  Optimized uploaded: 1
+  Originals deleted: 0
+  Originals kept: 1
+
+DATABASE
+  Tables modified: ['project_images']
+  References updated: 1
+
+APPLICATION
+  Files modified: ['app/[locale]/about/AboutPage.jsx', 'app/[locale]/projects/ProjectsPage.jsx']
+  References updated: 2
+
+FAILURES:
+
+END OF REPORT

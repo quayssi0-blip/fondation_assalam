@@ -1,18 +1,22 @@
-import { Cairo, Inter, Plus_Jakarta_Sans, Readex_Pro } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { AppDataProvider } from "../components/AppDataContext";
 import { getInitialAppData } from "../utils/initialData";
 
-const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo" });
-const readexPro = Readex_Pro({
-  subsets: ["arabic", "latin"],
-  variable: "--font-readex-pro",
+const cairo = localFont({
+  src: "./fonts/Cairo-VF.ttf",
+  weight: "200 1000",
+  style: "normal",
+  variable: "--font-cairo",
+  display: "swap",
 });
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-plus-jakarta-sans",
+const readexPro = localFont({
+  src: "./fonts/ReadexPro-VF.ttf",
+  weight: "160 700",
+  style: "normal",
+  variable: "--font-readex-pro",
+  display: "swap",
 });
 
 export const metadata = {
@@ -32,9 +36,12 @@ export default async function RootLayout({ children, params }) {
   const initialData = await getInitialAppData(resolvedLocale);
 
   return (
-    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
+    <html
+      lang={resolvedLocale}
+      dir={resolvedLocale === "ar" ? "rtl" : "ltr"}
+    >
       <body
-        className={`${cairo.variable} ${readexPro.variable} ${inter.variable} ${plusJakartaSans.variable} font-readex-pro`}
+        className={`${cairo.variable} ${readexPro.variable} font-readex-pro`}
       >
         <AppDataProvider initialData={initialData}>
           {children}

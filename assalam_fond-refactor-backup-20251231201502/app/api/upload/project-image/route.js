@@ -1,14 +1,28 @@
 import { NextResponse } from "next/server";
 import sharp from "sharp";
+import { authorizeAdminRequest, CONTENT_ADMIN_ROLES } from "@/lib/auth";
 import { generateUniqueFilename } from "@/utils/imageUtils";
 import { PROJECT_IMAGES_BUCKET } from "@/utils/mediaImages";
-import { createAdminClient } from "@/utils/supabase/client";
+import { createAdminClient } from "@/utils/supabase/admin";
 
 export async function POST(request) {
+  const authorization = await authorizeAdminRequest(
+    request,
+    CONTENT_ADMIN_ROLES,
+  );
+  if (authorization.response) return authorization.response;
+
   try {
     const formData = await request.formData();
     const file = formData.get("file");
     const bucket = formData.get("bucket") || PROJECT_IMAGES_BUCKET;
+
+    if (![PROJECT_IMAGES_BUCKET, "projects", "blogs"].includes(bucket)) {
+      return NextResponse.json(
+        { error: "Unsupported upload bucket" },
+        { status: 400 },
+      );
+    }
 
     if (!file) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });

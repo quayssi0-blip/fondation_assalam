@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { mergeProjectTranslation } from "@/utils/projectTranslationUtils";
-import { createClient } from "@/utils/supabase/client";
+import { normalizeProjectStatus } from "@/utils/projectUtils";
+import { createAdminClient } from "@/utils/supabase/admin";
 
-const getSupabase = () => createClient();
+const getSupabaseAdmin = () => createAdminClient();
 
 // Validate content block structure
 const validateContentBlock = (block) => {
@@ -203,20 +205,23 @@ export const getAllProjects = async (filters = {}) => {
     data: projectsData,
     error: projectsError,
     count,
-  } = await getSupabase()
+  } = await getSupabaseAdmin()
     .from("projects")
     .select("*", { count: "exact" })
     .order("created_at", { ascending: false });
 
   if (projectsError) throw projectsError;
 
-  let projects = projectsData;
+  let projects = projectsData.map((project) => ({
+    ...project,
+    status: normalizeProjectStatus(project.status),
+  }));
 
   // If locale is specified, fetch and merge translations
   if (locale) {
     // Get translations for all projects in this locale
     const { data: translationsData, error: translationsError } =
-      await getSupabase()
+      await getSupabaseAdmin()
         .from("project_translations")
         .select(
           "project_id, title, excerpt, people_helped, location, categories, goals, content, lang",
@@ -251,6 +256,9 @@ export const createProject = async (projectData) => {
   if (!projectData.title) {
     throw new Error("Title is required");
   }
+
+  // The projects table uses a text primary key without a database default.
+  projectData.id = String(projectData.id || randomUUID());
 
   // Auto-generate slug if not provided
   if (!projectData.slug && projectData.title) {
@@ -288,7 +296,7 @@ export const createProject = async (projectData) => {
   // Set default values
   projectData.status = projectData.status || "draft";
 
-  const { data, error } = await getSupabase()
+  const { data, error } = await getSupabaseAdmin()
     .from("projects")
     .insert([projectData])
     .select();
@@ -298,7 +306,7 @@ export const createProject = async (projectData) => {
 };
 
 export const getProjectById = async (id) => {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getSupabaseAdmin()
     .from("projects")
     .select("*")
     .eq("id", id)
@@ -348,7 +356,7 @@ export const updateProject = async (id, updateData) => {
     updateData.content = [];
   }
 
-  const { data, error } = await getSupabase()
+  const { data, error } = await getSupabaseAdmin()
     .from("projects")
     .update(updateData)
     .eq("id", id)
@@ -360,7 +368,10 @@ export const updateProject = async (id, updateData) => {
 };
 
 export const deleteProject = async (id) => {
-  const { error } = await getSupabase().from("projects").delete().eq("id", id);
+  const { error } = await getSupabaseAdmin()
+    .from("projects")
+    .delete()
+    .eq("id", id);
 
   if (error) throw error;
 };

@@ -1,4 +1,5 @@
-import { createAdminClient } from "@/utils/supabase/client";
+import { createAdminClient } from "@/utils/supabase/admin";
+import { blogTagsToInput, blogTagsToJson } from "@/utils/blogTags";
 
 // Lazy initialize Supabase client
 let supabase = null;
@@ -27,8 +28,9 @@ export const saveBlogWithTranslations = async (formData, blogId = null) => {
     category: formData.category,
     status: formData.status,
     published_at: formData.published_at,
-    tags: formData.tags,
+    tags: blogTagsToJson(formData.tags),
     image: formData.image,
+    share_on_social: Boolean(formData.share_on_social),
   };
 
   // Prepare translation data
@@ -90,7 +92,7 @@ export const saveBlogWithTranslations = async (formData, blogId = null) => {
 
       const { error: translationError } = await supabase
         .from("blogs_translation")
-        .upsert(translationData, { onConflict: ["blog_id", "lang"] });
+        .upsert(translationData, { onConflict: "blog_id,lang" });
 
       if (translationError) throw translationError;
     }
@@ -133,8 +135,9 @@ export const loadBlogWithTranslations = async (blogId) => {
       category: mainBlog.category,
       status: mainBlog.status,
       published_at: mainBlog.published_at,
-      tags: mainBlog.tags || "",
+      tags: blogTagsToInput(mainBlog.tags),
       image: mainBlog.image,
+      share_on_social: Boolean(mainBlog.share_on_social),
 
       // Multilingual fields
       title: {

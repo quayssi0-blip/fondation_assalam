@@ -5,7 +5,7 @@ import {
   resolveBlogImage,
 } from "./mediaImages";
 import { mergeProjectTranslation } from "./projectTranslationUtils";
-import { createAdminClient } from "./supabase/client";
+import { createAdminClient } from "./supabase/admin";
 
 /**
  * Fetches initial application data on the server side
@@ -28,18 +28,16 @@ export async function getInitialAppData(locale = "") {
     });
 
     // Fetch projects and images
-    const [projectsRes, configRes, imagesRes] = await Promise.all([
+    const [projectsRes, imagesRes] = await Promise.all([
       supabase
         .from("projects")
         .select("*")
-        .order("created_at", { ascending: false })
+        .order("created_at", { ascending: true })
         .limit(50),
-      supabase.from("config_site").select("*").single(),
       supabase.from("project_images").select("*"),
     ]);
 
     let projectsData = projectsRes.data || [];
-    const configData = configRes.data || null;
     const imagesData = imagesRes.data || [];
 
     // Process translations if locale is specified
@@ -80,7 +78,6 @@ export async function getInitialAppData(locale = "") {
         image: resolveBlogImage(blog, usableImages, index),
       })),
       projects: attachProjectImages(projectsData, usableImages),
-      siteConfig: configData,
       allProjectImages: usableImages,
     };
   } catch (error) {
@@ -89,7 +86,6 @@ export async function getInitialAppData(locale = "") {
     return {
       blogs: [],
       projects: [],
-      siteConfig: null,
       allProjectImages: [],
     };
   }

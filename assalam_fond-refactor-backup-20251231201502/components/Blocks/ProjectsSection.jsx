@@ -156,7 +156,7 @@ export default function ProjectsSection() {
                     text={project.title}
                     className="text-xl font-bold mb-2 group-hover:text-blue-600 transition-colors"
                   />
-                  <p className="text-slate-500 text-sm leading-relaxed mb-6">
+                  <p className="line-clamp-3 text-slate-500 text-sm leading-relaxed mb-6">
                     {project.description}
                   </p>
                   <div className="text-blue-600 text-sm font-bold flex items-center gap-2 group-hover:translate-x-[-5px] transition-transform">

@@ -9,10 +9,8 @@ import { useAppData } from "./AppDataContext";
 export default function Navbar() {
   const t = useTranslations("navbar");
   const locale = useLocale();
-  const { siteConfig, loading } = useAppData();
-  const logoUrl =
-    getLocalizedLogoUrl(locale) ||
-    siteConfig?.[locale === "en" ? "logo_an" : `logo_${locale}`];
+  const { loading } = useAppData();
+  const logoUrl = getLocalizedLogoUrl(locale);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 

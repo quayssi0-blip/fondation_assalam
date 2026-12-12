@@ -209,7 +209,7 @@ const ContentBlockManager = ({
     toast.success("New block added successfully!");
   }, [newBlockType, onChange, getDefaultContent, safeContentBlocks]);
 
-  const getDefaultContent = (type) => {
+  function getDefaultContent(type) {
     switch (type) {
       case "text":
         return {
@@ -276,7 +276,7 @@ const ContentBlockManager = ({
       default:
         return {};
     }
-  };
+  }
 
   const handleUpdateBlock = useCallback(
     (blockId, updatedContent) => {

@@ -96,7 +96,7 @@ controllers/
 ├── messagesController.js        # Messages API
 ├── projectImagesController.js   # Project images API
 ├── projectsController.js        # Projects API
-└── siteConfigController.js      # Site configuration
+└── settingsController.js        # Site settings
 
 app/api/
 ├── admins/                      # Admin management endpoints

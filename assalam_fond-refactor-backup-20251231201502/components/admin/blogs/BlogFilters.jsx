@@ -12,6 +12,7 @@ export default function BlogFilters({
   search = "",
   statusFilter = "all",
   categoryFilter = "all",
+  categories = [],
   onSearchChange,
   onStatusChange,
   onCategoryChange,
@@ -44,10 +45,11 @@ export default function BlogFilters({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Categories</SelectItem>
-            <SelectItem value="benevolat">Benevolat</SelectItem>
-            <SelectItem value="education">Education</SelectItem>
-            <SelectItem value="social">Social</SelectItem>
-            <SelectItem value="economic">Economic</SelectItem>
+            {categories.map((category) => (
+              <SelectItem key={category} value={category}>
+                {category}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>

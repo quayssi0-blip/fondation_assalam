@@ -11,7 +11,7 @@ import type { NextRequest, NextResponse } from "next/server";
  * @returns Supabase client instance
  */
 export function createClient(
-  request: NextRequest,
+  _request: NextRequest,
   _response: NextResponse,
 ): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -22,18 +22,6 @@ export function createClient(
   }
 
   const supabase = createSupabaseClient(url, key);
-
-  // Extract JWT token from cookies for authentication
-  const cookies = request.cookies;
-  const accessToken = cookies.get("sb-access-token")?.value;
-  const refreshToken = cookies.get("sb-refresh-token")?.value;
-
-  if (accessToken) {
-    supabase.auth.setSession({
-      access_token: accessToken,
-      refresh_token: refreshToken,
-    });
-  }
 
   return supabase;
 }

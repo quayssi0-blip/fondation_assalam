@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { authenticatedFetch } from "@/utils/api";
 
 export default function MessageView({ message, onClose, isDarkMode = false }) {
   const [status, setStatus] = useState(message?.status || "unread");
@@ -23,7 +24,7 @@ export default function MessageView({ message, onClose, isDarkMode = false }) {
   const handleStatusUpdate = async () => {
     setIsUpdating(true);
     try {
-      const response = await fetch(`/api/messages/${message.id}`, {
+      const response = await authenticatedFetch(`/api/messages/${message.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
@@ -67,6 +68,24 @@ export default function MessageView({ message, onClose, isDarkMode = false }) {
   const getTypeColor = (_type) => {
     return "bg-gray-100 text-gray-800 dark:bg-gray-500/10 dark:text-gray-400";
   };
+
+  const recipientName = message.first_name && message.last_name
+    ? `${message.first_name} ${message.last_name}`
+    : message.name || "there";
+  const originalSubject = String(message.subject || "Your message")
+    .replace(/[\r\n]+/g, " ")
+    .trim();
+  const replySubject = /^re:/i.test(originalSubject)
+    ? originalSubject
+    : `Re: ${originalSubject}`;
+  const quotedMessage = String(message.message || "")
+    .split(/\r?\n/)
+    .map((line) => `> ${line}`)
+    .join("\n");
+  const replyBody = `Hello ${recipientName},\n\n\n\n${quotedMessage}\n\nBest regards,\nAssalam Foundation`;
+  const replyMailto = message.email
+    ? `mailto:${encodeURIComponent(message.email)}?subject=${encodeURIComponent(replySubject)}&body=${encodeURIComponent(replyBody)}`
+    : null;
 
   return (
     <div>
@@ -142,6 +161,16 @@ export default function MessageView({ message, onClose, isDarkMode = false }) {
                 </div>
               </div>
             </div>
+            {replyMailto && (
+              <div className="flex justify-end border-t border-gray-100 pt-4 dark:border-slate-700">
+                <Button asChild className="bg-blue-600 hover:bg-blue-700">
+                  <a href={replyMailto}>
+                    <Mail className="h-4 w-4" />
+                    Reply by email
+                  </a>
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
 

@@ -1,4 +1,5 @@
 // Import existing controllers instead of creating new Supabase client
+import { blogTagsToJson } from "@/utils/blogTags";
 
 /**
  * Transform multilingual form data to database structure for projects
@@ -62,6 +63,7 @@ export const transformBlogFormData = (formData) => {
     title: title.fr,
     excerpt: excerpt.fr,
     content: content.fr,
+    tags: blogTagsToJson(sharedFields.tags),
     seo_title: seo_title.fr,
     seo_description: seo_description.fr,
   };

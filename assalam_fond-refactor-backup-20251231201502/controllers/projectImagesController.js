@@ -1,6 +1,6 @@
-import { createClient } from "@/utils/supabase/client";
+import { createAdminClient } from "@/utils/supabase/admin";
 
-const getSupabase = () => createClient();
+const getSupabase = () => createAdminClient();
 
 export const getAllProjectImages = async (filters = {}) => {
   let query = getSupabase().from("project_images").select("*");
@@ -8,10 +8,6 @@ export const getAllProjectImages = async (filters = {}) => {
   // Apply filters if provided
   if (filters.project_id) {
     query = query.eq("project_id", filters.project_id);
-  }
-
-  if (filters.status) {
-    query = query.eq("status", filters.status);
   }
 
   // Order by created_at descending (newest first)

@@ -1,0 +1,18 @@
+Supabase WebP migration (execute)
+Buckets inspected: 3
+Folders inspected: 10
+Images discovered: 77
+Conversion candidates: 3
+Converted/uploaded: 2
+Would convert: 0
+Skipped: 75
+Failed: 0
+References updated: 0
+Baseline original bytes: 60522103
+Optimized image bytes: 44670961
+Estimated savings after original deletion: 15851142 (26.19%)
+Current storage with originals retained: 66168937
+Additional storage while originals are retained: 5646834
+Manual intervention: 0
+Originals retained: 2
+Execution time: 4s
